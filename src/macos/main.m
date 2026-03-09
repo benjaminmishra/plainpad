@@ -24,6 +24,7 @@ static NSString *const PPThemePreferenceKey = @"theme_preference";
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic, strong) NSTextView *textView;
 @property(nonatomic, copy) NSString *currentPath;
+@property(nonatomic, copy) NSString *pendingInitialPath;
 @property(nonatomic, assign) BOOL dirty;
 @property(nonatomic, assign) PPThemeMode themeMode;
 @end
@@ -43,6 +44,7 @@ static NSString *const PPThemePreferenceKey = @"theme_preference";
     [self createWindow];
     [self loadInitialNote];
     [self applyTheme];
+    [self consumePendingInitialPathIfNeeded];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
@@ -210,6 +212,30 @@ static NSString *const PPThemePreferenceKey = @"theme_preference";
     [self updateWindowTitle];
 }
 
+- (BOOL)loadUserSelectedPath:(NSString *)path {
+    if (path.length == 0) {
+        return NO;
+    }
+
+    BOOL isDirectory = NO;
+    BOOL exists = [[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory];
+    if (!exists || isDirectory) {
+        NSBeep();
+        return NO;
+    }
+
+    [self loadTextFromPath:path];
+    return YES;
+}
+
+- (void)consumePendingInitialPathIfNeeded {
+    if (self.pendingInitialPath.length > 0) {
+        NSString *path = self.pendingInitialPath;
+        self.pendingInitialPath = nil;
+        [self loadUserSelectedPath:path];
+    }
+}
+
 - (void)updateWindowTitle {
     NSString *name = self.currentPath.lastPathComponent ?: @"Untitled";
     self.window.title = self.dirty ? [name stringByAppendingString:@" *"] : name;
@@ -312,7 +338,7 @@ static NSString *const PPThemePreferenceKey = @"theme_preference";
     if ([panel runModal] == NSModalResponseOK) {
         NSURL *url = panel.URL;
         if (url.path.length > 0) {
-            [self loadTextFromPath:url.path];
+            [self loadUserSelectedPath:url.path];
         }
     }
 }
@@ -354,6 +380,15 @@ static NSString *const PPThemePreferenceKey = @"theme_preference";
     [self setThemeModeAndPersist:PPThemeModeDark];
 }
 
+- (BOOL)application:(NSApplication *)application openFile:(NSString *)filename {
+    (void)application;
+    if (self.window == nil) {
+        self.pendingInitialPath = filename;
+        return YES;
+    }
+    return [self loadUserSelectedPath:filename];
+}
+
 @end
 
 int main(int argc, const char *argv[]) {
@@ -362,6 +397,9 @@ int main(int argc, const char *argv[]) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         AppDelegate *delegate = [[AppDelegate alloc] init];
+        if (argc > 1 && argv[1] != NULL) {
+            delegate.pendingInitialPath = [[NSString alloc] initWithUTF8String:argv[1]];
+        }
         app.delegate = delegate;
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
         [app activateIgnoringOtherApps:YES];
