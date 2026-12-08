@@ -1,4 +1,4 @@
 .DS_Store
-.zig-cache/
-zig-out/
-src/macos/PlainPad.iconset/
+.build/
+core/target/
+dist/

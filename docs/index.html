@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" id="theme-color" content="#faf8f3" />
+  <script>
+    (function () {
+      var theme;
+      try { theme = localStorage.getItem("plainpad-theme"); } catch (e) {}
+      if (theme !== "light" && theme !== "dark") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <title>PlainPad — A tiny plaintext notes app for macOS</title>
+  <meta name="description" content="PlainPad is a minimal, open-source macOS plaintext notes app with a native SwiftUI interface and a Rust core. Autosave, light/dark themes, no cloud." />
+  <link rel="icon" href="icon.png" />
+  <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS" />
+  <meta property="og:description" content="Minimal, open-source macOS notes app. Native SwiftUI + Rust. Autosave, themes, no cloud." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icon.png" />
+  <style>
+    :root {
+      --paper: #faf8f3;
+      --ink: #1c1e22;
+      --muted: #6c7077;
+      --line: #e7e3d9;
+      --card: #ffffff;
+      --accent: #3f6fe0;
+      --accent-ink: #ffffff;
+      --radius: 14px;
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --paper: #121316;
+      --ink: #f1f1ec;
+      --muted: #9a9ea5;
+      --line: #292b2f;
+      --card: #1a1c20;
+      --accent: #8fb2ff;
+      --accent-ink: #0e1424;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 650; letter-spacing: -0.01em; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
+    .nav a { color: var(--muted); text-decoration: none; }
+    .nav a:hover { color: var(--ink); }
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; padding: 0;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .theme-toggle:hover { color: var(--ink); background: var(--card); }
+    .theme-toggle svg { width: 16px; height: 16px; }
+    :root[data-theme="dark"] .icon-moon, :root:not([data-theme="dark"]) .icon-sun { display: none; }
+
+    main { padding: 40px 0 72px; }
+    .hero { text-align: center; max-width: 640px; margin: 0 auto; }
+    .hero img.app-icon { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 32px rgba(0,0,0,.12); margin-bottom: 28px; }
+    h1 { font-size: clamp(42px, 7vw, 64px); line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 16px; font-weight: 680; }
+    .tagline { font-size: clamp(18px, 2.4vw, 21px); color: var(--muted); margin: 0 auto 36px; max-width: 540px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 13px 24px; border-radius: 999px; text-decoration: none;
+      font-size: 16px; font-weight: 560; border: 1px solid transparent;
+      transition: transform .15s ease, opacity .15s ease, background .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { opacity: .92; }
+    .btn-secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+    .btn-secondary:hover { background: var(--card); }
+    .btn svg { width: 17px; height: 17px; }
+    .meta { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+
+    .install { max-width: 470px; margin: 30px auto 0; }
+    .install-title { margin: 0 0 9px; text-align: center; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+    .install-cmd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 9px 9px 14px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 10px;
+    }
+    .install-cmd code { overflow-x: auto; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; color: var(--ink); }
+    .copy-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+    .copy-btn:hover { color: var(--ink); background: rgba(127,127,127,.12); }
+    .copy-btn svg { width: 15px; height: 15px; }
+    .copy-btn .check { display: none; }
+    .copy-btn.copied .copy { display: none; }
+    .copy-btn.copied .check { display: block; color: var(--accent); }
+
+    .features { margin-top: 88px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .feature { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+    .feature h2 { font-size: 16px; margin: 0 0 6px; letter-spacing: -0.01em; font-weight: 620; }
+    .feature p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+    .feature code { font-size: 13px; }
+
+    .note { margin-top: 44px; padding: 18px 22px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 14px; color: var(--muted); text-align: center; }
+    .note code { font-size: 12.5px; background: rgba(127,127,127,.1); padding: 2px 6px; border-radius: 5px; }
+
+    footer { border-top: 1px solid var(--line); padding: 26px 0 40px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
+    footer a { text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 620px) {
+      .features { grid-template-columns: 1fr; margin-top: 64px; }
+      .nav .hide-sm { display: none; }
+      main { padding-top: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#">
+        <img src="icon.png" alt="PlainPad app icon" />
+        PlainPad
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a class="hide-sm" href="#features">Features</a>
+        <a href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">GitHub</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <img class="app-icon" src="icon.png" alt="PlainPad app icon" />
+        <h1>PlainPad</h1>
+        <p class="tagline">
+          A tiny, native macOS notes app for plain text. SwiftUI on the outside,
+          Rust on the inside, and nothing in the cloud.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" id="download" href="https://github.com/benjaminmishra/plainpad/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+            View on GitHub
+          </a>
+        </div>
+        <p class="meta" id="meta">v0.1.0 · macOS 12+ · Free &amp; open source</p>
+
+        <div class="install">
+          <p class="install-title">or install with Homebrew</p>
+          <div class="install-cmd">
+            <code id="brew-cmd">brew install --cask benjaminmishra/plainpad/plainpad</code>
+            <button class="copy-btn" id="copy-brew" type="button" aria-label="Copy Homebrew command">
+              <svg class="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="feature">
+          <h2>Just text</h2>
+          <p>No rich formatting, databases or sync engines. A note is a plain text file you can read with anything.</p>
+        </div>
+        <div class="feature">
+          <h2>Autosave</h2>
+          <p>Every keystroke is written to the current note. Close the window and your words are already on disk.</p>
+        </div>
+        <div class="feature">
+          <h2>Native macOS</h2>
+          <p>A real SwiftUI app with standard menus, open/save panels, and Finder integration. No Electron.</p>
+        </div>
+        <div class="feature">
+          <h2>Light &amp; dark</h2>
+          <p>Follow the system appearance or pin one from View &gt; Theme. The choice is remembered.</p>
+        </div>
+        <div class="feature">
+          <h2>Private by design</h2>
+          <p>Nothing leaves your Mac. Notes live in <code>~/Library/Application Support/PlainPad</code>.</p>
+        </div>
+        <div class="feature">
+          <h2>Tiny core</h2>
+          <p>A Rust storage layer behind a small C ABI, wrapped by a SwiftUI document model with unit tests.</p>
+        </div>
+      </section>
+
+      <p class="note">
+        First launch blocked by macOS? PlainPad is ad-hoc signed, so right-click the app
+        and choose <strong>Open</strong>, or run <code>xattr -cr /Applications/PlainPad.app</code>.
+      </p>
+    </main>
+
+    <footer>
+      <span>© <span id="year">2026</span> PlainPad · MIT License</span>
+      <span><a href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">github.com/benjaminmishra/plainpad</a></span>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Light/dark theme toggle, remembered across visits.
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.getElementById('theme-toggle');
+      var themeColor = document.getElementById('theme-color');
+
+      function sync() {
+        var dark = root.dataset.theme === 'dark';
+        toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+        toggle.setAttribute('aria-pressed', String(dark));
+        if (themeColor) themeColor.setAttribute('content', dark ? '#121316' : '#faf8f3');
+      }
+
+      toggle.addEventListener('click', function () {
+        var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('plainpad-theme', next); } catch (e) {}
+        sync();
+      });
+
+      sync();
+    })();
+
+    // Copy the Homebrew install command.
+    (function () {
+      var btn = document.getElementById('copy-brew');
+      if (!btn) return;
+      var cmd = document.getElementById('brew-cmd').textContent;
+
+      function done() {
+        btn.classList.add('copied');
+        setTimeout(function () { btn.classList.remove('copied'); }, 1500);
+      }
+
+      btn.addEventListener('click', function () {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(cmd).then(done).catch(function () {});
+          return;
+        }
+        var area = document.createElement('textarea');
+        area.value = cmd;
+        area.setAttribute('readonly', '');
+        area.style.position = 'absolute';
+        area.style.left = '-9999px';
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(area);
+      });
+    })();
+
+    // Point the download button at the newest release asset when the repo exists.
+    (function () {
+      var btn = document.getElementById('download');
+      var meta = document.getElementById('meta');
+      fetch('https://api.github.com/repos/benjaminmishra/plainpad/releases/latest')
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (release) {
+          var asset = (release.assets || []).filter(function (a) {
+            return /\.zip$/i.test(a.name);
+          })[0];
+          if (!asset) return;
+          btn.href = asset.browser_download_url;
+          if (release.tag_name) {
+            meta.textContent = release.tag_name + ' · macOS 12+ · Free & open source';
+          }
+        })
+        .catch(function () { /* keep the releases page link */ });
+    })();
+  </script>
+</body>
+</html>

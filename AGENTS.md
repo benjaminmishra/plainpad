@@ -2,62 +2,52 @@
 
 ## Purpose
 
-This repository builds and packages `PlainPad`, a minimal macOS plaintext note app built with Zig and Cocoa.
+This repository builds and packages `PlainPad`, a minimal macOS plaintext note
+app: SwiftUI interface in `app/`, Rust note storage in `core/`.
 
 ## Preferred Interface
 
-Use the root CLI entrypoint:
+Use the root Makefile:
 
 ```bash
-./plainpad <command>
+make bundle
 ```
 
-Do not guess build commands when the CLI already exposes them.
+Do not guess build commands when the Makefile already exposes them.
 
 ## Stable Commands
 
-- `./plainpad help`
-- `./plainpad help-json`
-- `./plainpad doctor`
-- `./plainpad doctor --json`
-- `./plainpad build`
-- `./plainpad run`
-- `./plainpad open-app`
-- `./plainpad open-file /absolute/path/to/file.txt`
-- `./plainpad package`
-- `./plainpad paths`
-- `./plainpad paths --json`
+- `make bundle`
+- `make run`
+- `make open-app`
+- `make test`
+- `make test-core`
+- `make test-app`
+- `make package`
+- `make paths`
+- `make doctor`
+- `make clean`
 
 ## Output Contract
 
-- `help-json`, `doctor --json`, and `paths --json` return a single JSON object.
-- Successful commands exit with code `0`.
-- Build artifacts are written under `zig-out/`.
-- Zig global cache defaults to `/tmp/plainpad-zig-cache` through the CLI.
+- Build artifacts are written under `dist/`.
+- `make package` writes a ZIP and a matching `.sha256` file to `dist/`.
+- `VERSION` is the single source of truth for the release version.
+- Swift tests need Xcode's XCTest; the Makefile selects Xcode automatically
+  when `/Applications/Xcode.app` exists.
 
 ## Important Paths
 
-- App bundle: `zig-out/PlainPad.app`
-- Raw binary: `zig-out/bin/PlainPad`
-- ZIP package: `zig-out/PlainPad-macOS.zip`
+- App bundle: `dist/PlainPad.app`
+- ZIP package: `dist/PlainPad-v<VERSION>-macos-<ARCH>.zip`
 - Default note file: `~/Library/Application Support/PlainPad/default-note.txt`
 
-## Common Tasks
+## Architecture Rules
 
-Build:
-
-```bash
-./plainpad build
-```
-
-Open the app:
-
-```bash
-./plainpad open-app
-```
-
-Create a distributable ZIP:
-
-```bash
-./plainpad package
-```
+- `core/src/note.rs` is the only place that knows note paths and file I/O.
+- The C ABI is declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`;
+  `core/src/lib.rs` implements it. Change both together.
+- Swift code talks to the core through `NoteStorage`; `NoteDocument` must not
+  import the C module directly.
+- Add tests for behavior changes: `core/src/note.rs` for storage,
+  `app/Tests/PlainPadTests/` for the document model.

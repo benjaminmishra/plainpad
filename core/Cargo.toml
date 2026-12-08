@@ -1,0 +1,9 @@
+[package]
+name = "plainpad_core"
+version = "0.1.0"
+edition = "2021"
+description = "Note storage core for the PlainPad macOS app"
+
+[lib]
+name = "plainpad_core"
+crate-type = ["staticlib"]
