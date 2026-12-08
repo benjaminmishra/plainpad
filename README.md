@@ -104,8 +104,10 @@ The cask lives in `homebrew/Casks/plainpad.rb`; update its `version` and
 
 ## Website
 
-`docs/index.html` is a static one-pager. It is deployed to Cloudflare Pages
-(project `plainpad`) and can be served locally with:
+`docs/index.html` is a static one-pager, live at
+<https://plainpad.benjaminmishra.dev>. It is deployed by the Cloudflare Pages
+project `plainpad`, which is connected to this repository (`main` branch,
+output directory `docs`). Serve it locally with:
 
 ```bash
 python3 -m http.server -d docs 8080
