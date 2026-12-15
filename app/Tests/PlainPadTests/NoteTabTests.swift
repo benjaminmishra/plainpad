@@ -16,11 +16,19 @@ final class NoteTabTests: XCTestCase {
     }
 
     func testUntitledBufferWithTextHasUnsavedChanges() {
-        XCTAssertTrue(NoteTab(text: "draft").hasUnsavedChanges)
+        let tab = NoteTab()
+        tab.text = "draft"
+        XCTAssertTrue(tab.hasUnsavedChanges)
     }
 
-    func testSavedOrEmptyBufferHasNoUnsavedChanges() {
+    func testLoadedBufferHasNoUnsavedChanges() {
         XCTAssertFalse(NoteTab(text: "draft", url: fileURL).hasUnsavedChanges)
-        XCTAssertFalse(NoteTab().hasUnsavedChanges)
+    }
+
+    func testMarkSavedClearsUnsavedChanges() {
+        let tab = NoteTab()
+        tab.text = "draft"
+        tab.markSaved()
+        XCTAssertFalse(tab.hasUnsavedChanges)
     }
 }

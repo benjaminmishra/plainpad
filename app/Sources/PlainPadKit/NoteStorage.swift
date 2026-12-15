@@ -21,6 +21,9 @@ public enum NoteStorageError: LocalizedError {
 /// implementation; tests substitute an in-memory one.
 public protocol NoteStorage {
     func defaultNoteURL() -> URL?
+    /// Returns nil when the file does not exist; throws when it exists but
+    /// cannot be read, so callers never confuse "missing" with "unreadable".
+    func loadIfExists(_ url: URL) throws -> String?
     func load(_ url: URL) throws -> String
     func save(_ text: String, to url: URL) throws
 }

@@ -55,15 +55,25 @@ struct PlainPadCommands: Commands {
                 }
                 .keyboardShortcut(KeyEquivalent(Character("\(number)")))
             }
+
+            Button("Tab \(Workspace.maxTabs)") {
+                workspace.selectTab(number: Workspace.maxTabs)
+            }
+            .keyboardShortcut("0")
         }
 
         CommandGroup(after: .toolbar) {
             Menu("Theme") {
                 ForEach(ThemeMode.allCases) { mode in
-                    Toggle(mode.title, isOn: Binding(
-                        get: { workspace.theme == mode },
-                        set: { _ in workspace.theme = mode }
-                    ))
+                    Button {
+                        workspace.theme = mode
+                    } label: {
+                        if workspace.theme == mode {
+                            Label(mode.title, systemImage: "checkmark")
+                        } else {
+                            Text(mode.title)
+                        }
+                    }
                 }
             }
         }

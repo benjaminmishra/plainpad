@@ -41,7 +41,9 @@ final class WorkspaceTests: XCTestCase {
         storage.failOnLoad = true
         let workspace = makeWorkspace(storage: storage)
         XCTAssertEqual(workspace.selectedTab?.text, "")
+        XCTAssertNil(workspace.selectedTab?.url)
         XCTAssertEqual(storage.files[defaultURL], "protected")
+        XCTAssertNotNil(workspace.errorMessage)
     }
 
     func testNewTabCreatesAnEmptyBufferAndSelectsIt() {
@@ -92,6 +94,7 @@ final class WorkspaceTests: XCTestCase {
         workspace.selectedTab?.text = "typed"
         workspace.autosaveSelectedTab()
         XCTAssertEqual(storage.files[defaultURL], "typed")
+        XCTAssertEqual(workspace.selectedTab?.hasUnsavedChanges, false)
     }
 
     func testAutosaveOfUntitledTabDoesNothing() {
@@ -121,6 +124,7 @@ final class WorkspaceTests: XCTestCase {
         workspace.selectedTab?.text = "unsaved"
         workspace.autosaveSelectedTab()
         XCTAssertNotNil(workspace.errorMessage)
+        XCTAssertEqual(workspace.selectedTab?.hasUnsavedChanges, true)
     }
 
     func testOpeningBeyondTheLimitFails() {

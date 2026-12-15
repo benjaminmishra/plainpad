@@ -112,6 +112,7 @@ public final class Workspace: ObservableObject {
         do {
             try storage.save(tab.text, to: url)
             tab.url = url
+            tab.markSaved()
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -146,9 +147,13 @@ public final class Workspace: ObservableObject {
             replaceTabs(with: NoteTab())
             return
         }
-        // An unreadable default note starts empty rather than being
-        // overwritten; the file is only written on the next edit.
-        let text = (try? storage.load(url)) ?? ""
-        replaceTabs(with: NoteTab(text: text, url: url))
+        do {
+            let text = try storage.loadIfExists(url) ?? ""
+            replaceTabs(with: NoteTab(text: text, url: url))
+        } catch {
+            // Never autosave over a file we could not read; detach the URL.
+            errorMessage = error.localizedDescription
+            replaceTabs(with: NoteTab())
+        }
     }
 }

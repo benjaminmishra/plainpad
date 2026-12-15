@@ -11,17 +11,26 @@ public final class NoteTab: ObservableObject, Identifiable {
     @Published public var text: String
     @Published public internal(set) var url: URL?
 
+    /// The text as last written to disk; drives unsaved-change detection.
+    private var savedText: String
+
     public init(text: String = "", url: URL? = nil) {
         self.text = text
         self.url = url
+        self.savedText = text
     }
 
     public var displayName: String {
         url?.lastPathComponent ?? "Untitled"
     }
 
-    /// True for an untitled buffer with text that closing would discard.
+    /// True when closing would lose text: never-saved buffers and buffers
+    /// whose last save failed.
     public var hasUnsavedChanges: Bool {
-        url == nil && !text.isEmpty
+        text != savedText
+    }
+
+    public func markSaved() {
+        savedText = text
     }
 }

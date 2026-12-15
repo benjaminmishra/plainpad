@@ -16,6 +16,11 @@ final class FakeNoteStorage: NoteStorage {
 
     func defaultNoteURL() -> URL? { defaultURL }
 
+    func loadIfExists(_ url: URL) throws -> String? {
+        if failOnLoad { throw NoteStorageError.loadFailed(url) }
+        return files[url]
+    }
+
     func load(_ url: URL) throws -> String {
         if failOnLoad { throw NoteStorageError.loadFailed(url) }
         guard let text = files[url] else { throw NoteStorageError.loadFailed(url) }

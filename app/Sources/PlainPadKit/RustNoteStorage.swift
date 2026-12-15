@@ -15,6 +15,11 @@ public struct RustNoteStorage: NoteStorage {
         return URL(fileURLWithPath: path)
     }
 
+    public func loadIfExists(_ url: URL) throws -> String? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return try load(url)
+    }
+
     public func load(_ url: URL) throws -> String {
         let path = Array(url.path.utf8)
         let buffer = path.withUnsafeBufferPointer { pp_load_note($0.baseAddress, $0.count) }

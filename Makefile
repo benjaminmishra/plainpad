@@ -12,6 +12,9 @@ endif
 CORE_DIR := core
 APP_DIR := app
 MIN_MACOS := $(shell sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' $(APP_DIR)/Package.swift)
+ifeq ($(MIN_MACOS),)
+$(error Could not read the macOS deployment target from $(APP_DIR)/Package.swift)
+endif
 SWIFT_BUILD := cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS)
 DIST_DIR := dist
 APP_BUNDLE := $(DIST_DIR)/$(APP_NAME).app

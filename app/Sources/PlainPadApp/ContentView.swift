@@ -15,7 +15,6 @@ struct ContentView: View {
                 }
             }
         }
-        .background(WindowTitle(title: workspace.selectedTab?.displayName ?? "PlainPad"))
         .modifier(AppliesTheme(theme: workspace.theme))
         .frame(minWidth: 560, minHeight: 380)
         .alert("Something Went Wrong", isPresented: errorPresented) {
@@ -62,5 +61,6 @@ private struct EditorView: View {
             .onChange(of: tab.text) { _ in
                 autosave()
             }
+            .background(WindowTitle(title: tab.displayName))
     }
 }
