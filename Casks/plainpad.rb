@@ -1,7 +1,7 @@
 cask "plainpad" do
-  version "0.2.0"
+  version "0.3.0"
   # SHA-256 of PlainPad-v#{version}-macos-universal.zip from the release.
-  sha256 "8506dfb0ec70e1bc50948f908cc774b2314520fb5ecdea2478b39df2453089d9"
+  sha256 "095cdc6586d0f159de6d931d8592805febd95cf7bd164eed8ffa27da9a347575"
 
   url "https://github.com/benjaminmishra/plainpad/releases/download/v#{version}/PlainPad-v#{version}-macos-universal.zip"
   name "PlainPad"
