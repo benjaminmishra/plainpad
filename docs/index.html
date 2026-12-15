@@ -15,10 +15,10 @@
     })();
   </script>
   <title>PlainPad — A tiny plaintext notes app for macOS &amp; Windows</title>
-  <meta name="description" content="PlainPad is a minimal, open-source plaintext notes app for macOS and Windows with native SwiftUI and Win32 interfaces over a shared Rust core. Tabs, autosave, light/dark themes, no cloud." />
+  <meta name="description" content="PlainPad is a simple, open-source notes app for plain text on macOS and Windows. Fast, native, and entirely offline." />
   <link rel="icon" href="icon.png" />
   <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS &amp; Windows" />
-  <meta property="og:description" content="Minimal, open-source notes app for macOS &amp; Windows. Native SwiftUI &amp; Win32 + shared Rust core. Tabs, autosave, themes, no cloud." />
+  <meta property="og:description" content="A simple notes app for plain text on macOS &amp; Windows. Fast, native, and offline." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="icon.png" />
   <style>
@@ -125,9 +125,6 @@
       transition: transform .12s ease, box-shadow .12s ease;
     }
     .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow); }
-    .btn-primary { background: var(--sticky); color: #2b2a26; transform: rotate(-.6deg); }
-    :root[data-theme="dark"] .btn-primary { color: var(--ink); }
-    .btn-primary:hover { transform: rotate(-.6deg) translate(-1px, -1px); }
     .btn-secondary { background: var(--card); color: var(--ink); }
     .btn svg { width: 16px; height: 16px; }
     .meta { margin-top: 16px; font-size: 13px; color: var(--muted); font-style: italic; }
@@ -293,19 +290,10 @@
         <img class="app-icon" src="icon.png" alt="PlainPad app icon" />
         <h1>PlainPad</h1>
         <p class="tagline">
-          A tiny, native notes app for plain text on macOS and Windows.
-          Up to ten tabs, fast autosave, and themes. SwiftUI &amp; Win32 on the
-          outside, a shared Rust core on the inside, and nothing in the cloud.
+          A simple notes app for plain text on macOS and Windows.
+          Just write. Your notes save themselves and stay on your computer.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" id="download-macos" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download for macOS
-          </a>
-          <a class="btn btn-secondary" id="download-windows" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download for Windows
-          </a>
           <a class="btn btn-secondary" href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
             View on GitHub
@@ -453,20 +441,6 @@ brew install --cask plainpad</code>
       sync();
     })();
 
-    // Highlight the visitor's platform download button as primary.
-    (function () {
-      var isWindows = /\bWindows\b|\bWin32\b|\bWin64\b/i.test(navigator.userAgent || navigator.platform || '');
-      if (!isWindows) return;
-      var macBtn = document.getElementById('download-macos');
-      var winBtn = document.getElementById('download-windows');
-      if (macBtn && winBtn) {
-        macBtn.classList.remove('btn-primary');
-        macBtn.classList.add('btn-secondary');
-        winBtn.classList.remove('btn-secondary');
-        winBtn.classList.add('btn-primary');
-      }
-    })();
-
     // Copy the Homebrew install command.
     (function () {
       var btn = document.getElementById('copy-brew');
@@ -503,13 +477,11 @@ brew install --cask plainpad</code>
         return Math.round(bytes / 1024) + ' KB';
       }
 
-      function bindAsset(zip, sha, heroBtnId, zipLinkId, sizeId, shaLinkId) {
+      function bindAsset(zip, sha, zipLinkId, sizeId, shaLinkId) {
         if (!zip) return;
-        var heroBtn = document.getElementById(heroBtnId);
         var zipLink = document.getElementById(zipLinkId);
         var sizeEl = document.getElementById(sizeId);
         var shaLink = document.getElementById(shaLinkId);
-        if (heroBtn) heroBtn.href = zip.browser_download_url;
         if (zipLink) {
           zipLink.href = zip.browser_download_url;
           zipLink.textContent = zip.name;
@@ -528,8 +500,8 @@ brew install --cask plainpad</code>
           var winZip = assets.filter(function (a) { return /-windows-.*\.zip$/i.test(a.name); })[0];
           var winSha = assets.filter(function (a) { return /-windows-.*\.zip\.sha256$/i.test(a.name); })[0];
 
-          bindAsset(macZip, macSha, 'download-macos', 'build-macos-zip', 'build-macos-size', 'build-macos-sha');
-          bindAsset(winZip, winSha, 'download-windows', 'build-windows-zip', 'build-windows-size', 'build-windows-sha');
+          bindAsset(macZip, macSha, 'build-macos-zip', 'build-macos-size', 'build-macos-sha');
+          bindAsset(winZip, winSha, 'build-windows-zip', 'build-windows-size', 'build-windows-sha');
 
           if (release.tag_name && meta) {
             meta.textContent = release.tag_name + ' · macOS 12+ (Universal) & Windows 10+ (64-bit) · Free & open source';
