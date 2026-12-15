@@ -6,6 +6,7 @@ final class FakeNoteStorage: NoteStorage {
     var files: [URL: String]
     var defaultURL: URL?
     var failOnSave = false
+    var failOnLoad = false
     private(set) var savedTo: [URL] = []
 
     init(files: [URL: String] = [:], defaultURL: URL? = URL(fileURLWithPath: "/tmp/plainpad/default-note.txt")) {
@@ -16,6 +17,7 @@ final class FakeNoteStorage: NoteStorage {
     func defaultNoteURL() -> URL? { defaultURL }
 
     func load(_ url: URL) throws -> String {
+        if failOnLoad { throw NoteStorageError.loadFailed(url) }
         guard let text = files[url] else { throw NoteStorageError.loadFailed(url) }
         return text
     }
@@ -24,10 +26,5 @@ final class FakeNoteStorage: NoteStorage {
         if failOnSave { throw NoteStorageError.saveFailed(url) }
         files[url] = text
         savedTo.append(url)
-    }
-
-    func resetDefaultNote() throws {
-        guard let url = defaultURL else { throw NoteStorageError.missingDefaultPath }
-        files[url] = ""
     }
 }

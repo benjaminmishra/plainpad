@@ -1,7 +1,8 @@
 //! C ABI surface consumed by the SwiftUI app.
 //!
-//! The matching declarations live in `include/plainpad_core.h`; keep the two
-//! in sync (the header is the contract the Swift side compiles against).
+//! The matching declarations live in
+//! `app/Sources/CPlainPadCore/include/plainpad_core.h`; keep the two in sync
+//! (the header is the contract the Swift side compiles against).
 
 mod note;
 
@@ -80,11 +81,6 @@ pub unsafe extern "C" fn pp_save_note(
     let path = path_from_raw(path_ptr, path_len);
     let text = bytes_from_raw(text_ptr, text_len);
     note::save(path, text).is_ok()
-}
-
-#[no_mangle]
-pub extern "C" fn pp_reset_default_note() -> bool {
-    note::reset_default_note().is_ok()
 }
 
 /// # Safety

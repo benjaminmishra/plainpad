@@ -1,21 +1,21 @@
 import AppKit
 
 /// Receives file-open events from Finder and the command line, which can
-/// arrive before the SwiftUI scene has appeared. The pending URL is delivered
-/// as soon as the view installs its handler.
+/// arrive before the SwiftUI scene has appeared. Pending URLs are delivered
+/// in order as soon as the view installs its handler.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var onOpenFile: ((URL) -> Void)? {
-        didSet { deliverPendingFile() }
+        didSet { deliverPendingFiles() }
     }
 
-    private var pendingFile: URL?
+    private var pendingFiles: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
 
         // Ignore macOS-injected arguments such as -psn_0_12345.
-        if let argument = CommandLine.arguments.dropFirst().first, !argument.hasPrefix("-") {
+        for argument in CommandLine.arguments.dropFirst() where !argument.hasPrefix("-") {
             openFile(URL(fileURLWithPath: argument))
         }
     }
@@ -32,13 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let onOpenFile {
             onOpenFile(url)
         } else {
-            pendingFile = url
+            pendingFiles.append(url)
         }
     }
 
-    private func deliverPendingFile() {
-        guard let pendingFile, let onOpenFile else { return }
-        self.pendingFile = nil
-        onOpenFile(pendingFile)
+    private func deliverPendingFiles() {
+        guard let onOpenFile else { return }
+        let files = pendingFiles
+        pendingFiles = []
+        files.forEach(onOpenFile)
     }
 }

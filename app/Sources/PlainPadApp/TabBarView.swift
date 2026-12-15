@@ -15,7 +15,7 @@ struct TabBarView: View {
                             tab: tab,
                             isSelected: tab.id == workspace.selectedTabID,
                             select: { workspace.select(tab) },
-                            close: { workspace.close(tab) }
+                            close: { requestClose(tab, in: workspace) }
                         )
                     }
                 }
@@ -30,7 +30,7 @@ struct TabBarView: View {
             }
             .buttonStyle(.borderless)
             .disabled(!workspace.canAddTab)
-            .help("New Tab (Cmd+T)")
+            .help("New Tab")
             .padding(.horizontal, 8)
         }
         .padding(.vertical, 6)

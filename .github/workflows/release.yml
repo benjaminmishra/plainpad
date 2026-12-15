@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,8 +19,7 @@ jobs:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
 
       - name: Check the tag matches VERSION
-        if: startsWith(github.ref, 'refs/tags/')
-        run: test "${GITHUB_REF_NAME}" = "v$(tr -d '[:space:]' < VERSION)"
+        run: test "${GITHUB_REF_NAME}" = "v$(make -s version)"
 
       - name: Test the Rust core
         run: make test-core
@@ -42,7 +40,8 @@ jobs:
             found && /^## / { exit }
             found { print }
           ' CHANGELOG.md > release-notes.md
-          gh release create "${GITHUB_REF_NAME}" dist/*.zip \
+          test -s release-notes.md
+          gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/*.sha256 \
             --repo "${GITHUB_REPOSITORY}" \
             --title "PlainPad ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md

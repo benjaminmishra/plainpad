@@ -30,10 +30,7 @@ public enum ThemeMode: Int, CaseIterable, Identifiable {
     }
 
     public var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
+        guard let name = appearance?.name else { return nil }
+        return name == .darkAqua ? .dark : .light
     }
 }

@@ -11,7 +11,7 @@ public final class Workspace: ObservableObject {
 
     @Published public private(set) var tabs: [NoteTab] = []
     @Published public private(set) var selectedTabID: NoteTab.ID?
-    @Published public var errorMessage: String?
+    @Published public private(set) var errorMessage: String?
     @Published public var theme: ThemeMode {
         didSet {
             defaults.set(theme.rawValue, forKey: Self.themePreferenceKey)
@@ -74,7 +74,7 @@ public final class Workspace: ObservableObject {
         tabs.remove(at: index)
 
         if tabs.isEmpty {
-            openFreshBuffer()
+            replaceTabs(with: NoteTab())
         } else if wasSelected {
             selectedTabID = tabs[min(index, tabs.count - 1)].id
         }
@@ -85,9 +85,10 @@ public final class Workspace: ObservableObject {
         selectedTabID = tab.id
     }
 
-    public func selectTab(at index: Int) {
-        guard tabs.indices.contains(index) else { return }
-        selectedTabID = tabs[index].id
+    /// Selects the tab shown as `number`, counting from 1 like the menu.
+    public func selectTab(number: Int) {
+        guard number >= 1, tabs.indices.contains(number - 1) else { return }
+        selectedTabID = tabs[number - 1].id
     }
 
     public func selectNextTab() {
@@ -122,6 +123,10 @@ public final class Workspace: ObservableObject {
         save(tab)
     }
 
+    public func clearError() {
+        errorMessage = nil
+    }
+
     private static var limitMessage: String {
         "You can have at most \(maxTabs) tabs open. Close one first."
     }
@@ -131,26 +136,19 @@ public final class Workspace: ObservableObject {
         selectedTabID = tab.id
     }
 
-    private func openDefaultNote() {
-        guard let url = storage.defaultNoteURL() else {
-            openFreshBuffer()
-            return
-        }
-        let text: String
-        do {
-            text = try storage.load(url)
-        } catch {
-            try? storage.resetDefaultNote()
-            text = ""
-        }
-        let tab = NoteTab(text: text, url: url)
+    private func replaceTabs(with tab: NoteTab) {
         tabs = [tab]
         selectedTabID = tab.id
     }
 
-    private func openFreshBuffer() {
-        let tab = NoteTab()
-        tabs = [tab]
-        selectedTabID = tab.id
+    private func openDefaultNote() {
+        guard let url = storage.defaultNoteURL() else {
+            replaceTabs(with: NoteTab())
+            return
+        }
+        // An unreadable default note starts empty rather than being
+        // overwritten; the file is only written on the next edit.
+        let text = (try? storage.load(url)) ?? ""
+        replaceTabs(with: NoteTab(text: text, url: url))
     }
 }

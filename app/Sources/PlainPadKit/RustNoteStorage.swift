@@ -9,8 +9,9 @@ public struct RustNoteStorage: NoteStorage {
     public func defaultNoteURL() -> URL? {
         let buffer = pp_default_note_path()
         defer { release(buffer) }
-        guard buffer.ok, let ptr = buffer.ptr else { return nil }
-        let path = String(decoding: Data(bytes: ptr, count: buffer.len), as: UTF8.self)
+        guard buffer.ok, let ptr = buffer.ptr,
+              let path = String(data: Data(bytes: ptr, count: buffer.len), encoding: .utf8)
+        else { return nil }
         return URL(fileURLWithPath: path)
     }
 
@@ -21,7 +22,10 @@ public struct RustNoteStorage: NoteStorage {
         guard buffer.ok, let ptr = buffer.ptr else {
             throw NoteStorageError.loadFailed(url)
         }
-        return String(decoding: Data(bytes: ptr, count: buffer.len), as: UTF8.self)
+        guard let text = String(data: Data(bytes: ptr, count: buffer.len), encoding: .utf8) else {
+            throw NoteStorageError.invalidEncoding(url)
+        }
+        return text
     }
 
     public func save(_ text: String, to url: URL) throws {
@@ -33,12 +37,6 @@ public struct RustNoteStorage: NoteStorage {
             }
         }
         guard saved else { throw NoteStorageError.saveFailed(url) }
-    }
-
-    public func resetDefaultNote() throws {
-        guard pp_reset_default_note() else {
-            throw NoteStorageError.missingDefaultPath
-        }
     }
 
     private func release(_ buffer: PpBuffer) {

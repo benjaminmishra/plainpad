@@ -19,4 +19,9 @@ public final class NoteTab: ObservableObject, Identifiable {
     public var displayName: String {
         url?.lastPathComponent ?? "Untitled"
     }
+
+    /// True for an untitled buffer with text that closing would discard.
+    public var hasUnsavedChanges: Bool {
+        url == nil && !text.isEmpty
+    }
 }

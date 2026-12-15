@@ -28,9 +28,6 @@ bool pp_save_note(const unsigned char *path_ptr,
                   const unsigned char *text_ptr,
                   size_t text_len);
 
-// Truncates the default note to an empty file. Returns false on failure.
-bool pp_reset_default_note(void);
-
 // Frees a buffer previously returned by pp_default_note_path or pp_load_note.
 void pp_free(unsigned char *ptr, size_t len);
 

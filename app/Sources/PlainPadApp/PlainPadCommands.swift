@@ -33,7 +33,7 @@ struct PlainPadCommands: Commands {
 
         CommandMenu("Tab") {
             Button("Close Tab") {
-                if let tab = workspace.selectedTab { workspace.close(tab) }
+                if let tab = workspace.selectedTab { requestClose(tab, in: workspace) }
             }
             .keyboardShortcut("w")
 
@@ -49,9 +49,9 @@ struct PlainPadCommands: Commands {
 
             Divider()
 
-            ForEach(1...9, id: \.self) { number in
+            ForEach(1..<Workspace.maxTabs, id: \.self) { number in
                 Button("Tab \(number)") {
-                    workspace.selectTab(at: number - 1)
+                    workspace.selectTab(number: number)
                 }
                 .keyboardShortcut(KeyEquivalent(Character("\(number)")))
             }
@@ -88,11 +88,9 @@ struct PlainPadCommands: Commands {
     }
 
     private func saveWithPanel() {
-        guard let tab = workspace.selectedTab else { return }
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = tab.url?.lastPathComponent ?? "\(tab.displayName).txt"
-        panel.allowedContentTypes = [.plainText]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let tab = workspace.selectedTab,
+              let url = savePanelURL(suggestedName: tab.url == nil ? "Untitled.txt" : tab.displayName)
+        else { return }
         workspace.save(tab, to: url)
     }
 }

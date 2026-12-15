@@ -25,10 +25,6 @@ pub fn save(path: &Path, text: &[u8]) -> io::Result<()> {
     fs::write(path, text)
 }
 
-pub fn reset_default_note() -> io::Result<()> {
-    save(&default_note_path()?, b"")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

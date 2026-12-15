@@ -28,11 +28,20 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.selectedTab?.url, defaultURL)
     }
 
-    func testCreatesEmptyDefaultNoteWhenMissing() {
+    func testStartsWithEmptyBufferWhenDefaultNoteIsMissing() {
         let storage = FakeNoteStorage(defaultURL: defaultURL)
         let workspace = makeWorkspace(storage: storage)
         XCTAssertEqual(workspace.selectedTab?.text, "")
-        XCTAssertEqual(storage.files[defaultURL], "")
+        XCTAssertEqual(workspace.selectedTab?.url, defaultURL)
+        XCTAssertNil(storage.files[defaultURL])
+    }
+
+    func testUnreadableDefaultNoteIsNotOverwritten() {
+        let storage = FakeNoteStorage(files: [defaultURL: "protected"], defaultURL: defaultURL)
+        storage.failOnLoad = true
+        let workspace = makeWorkspace(storage: storage)
+        XCTAssertEqual(workspace.selectedTab?.text, "")
+        XCTAssertEqual(storage.files[defaultURL], "protected")
     }
 
     func testNewTabCreatesAnEmptyBufferAndSelectsIt() {
@@ -163,12 +172,14 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.selectedTab?.text, "")
     }
 
-    func testSelectTabByIndex() {
+    func testSelectTabByNumber() {
         let storage = FakeNoteStorage(defaultURL: defaultURL)
         let workspace = makeWorkspace(storage: storage)
         let first = workspace.selectedTab!
         _ = workspace.newTab()
-        workspace.selectTab(at: 0)
+        workspace.selectTab(number: 1)
+        XCTAssertEqual(workspace.selectedTab?.id, first.id)
+        workspace.selectTab(number: 99)
         XCTAssertEqual(workspace.selectedTab?.id, first.id)
     }
 

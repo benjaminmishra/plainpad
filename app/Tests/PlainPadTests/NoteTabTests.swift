@@ -14,4 +14,13 @@ final class NoteTabTests: XCTestCase {
         let tab = NoteTab()
         XCTAssertEqual(tab.displayName, "Untitled")
     }
+
+    func testUntitledBufferWithTextHasUnsavedChanges() {
+        XCTAssertTrue(NoteTab(text: "draft").hasUnsavedChanges)
+    }
+
+    func testSavedOrEmptyBufferHasNoUnsavedChanges() {
+        XCTAssertFalse(NoteTab(text: "draft", url: fileURL).hasUnsavedChanges)
+        XCTAssertFalse(NoteTab().hasUnsavedChanges)
+    }
 }

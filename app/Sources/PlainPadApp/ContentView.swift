@@ -28,7 +28,7 @@ struct ContentView: View {
     private var errorPresented: Binding<Bool> {
         Binding(
             get: { workspace.errorMessage != nil },
-            set: { if !$0 { workspace.errorMessage = nil } }
+            set: { if !$0 { workspace.clearError() } }
         )
     }
 }

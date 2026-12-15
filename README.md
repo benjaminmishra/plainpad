@@ -71,7 +71,7 @@ make open-app
 `app/Sources/CPlainPadCore/include/plainpad_core.h`; that header is the single
 contract between Rust and Swift. On the Swift side, `NoteStorage` is the
 persistence boundary: `RustNoteStorage` implements it for the real core, and
-tests substitute an in-memory fake, so `NoteDocument` is tested without a UI or
+tests substitute an in-memory fake, so `Workspace` is tested without a UI or
 a compiled Rust library.
 
 ## Testing
@@ -110,10 +110,10 @@ brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
 brew install --cask plainpad
 ```
 
-Update the cask's `version` and `sha256` for each release (`make cask-checksum`
-prints the checksum of the local ZIP). A dedicated `homebrew-plainpad`
-repository can replace this later; `brew install --cask
-benjaminmishra/plainpad/plainpad` will then work without the explicit tap URL.
+Update the cask's `version` and `sha256` for each release, using the checksum
+of the published ZIP. A dedicated `homebrew-plainpad` repository can replace
+this later; `brew install --cask benjaminmishra/plainpad/plainpad` will then
+work without the explicit tap URL.
 
 ## Website
 

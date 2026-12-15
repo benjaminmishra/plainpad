@@ -11,6 +11,8 @@ SWIFT_ARCH_FLAGS :=
 endif
 CORE_DIR := core
 APP_DIR := app
+MIN_MACOS := $(shell sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' $(APP_DIR)/Package.swift)
+SWIFT_BUILD := cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS)
 DIST_DIR := dist
 APP_BUNDLE := $(DIST_DIR)/$(APP_NAME).app
 APP_BINARY := $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
@@ -22,7 +24,7 @@ ifneq ($(wildcard $(XCODE_DEVELOPER_DIR)),)
 export DEVELOPER_DIR ?= $(XCODE_DEVELOPER_DIR)
 endif
 
-.PHONY: all core app bundle run open-app test test-core test-app package paths doctor clean
+.PHONY: all core app bundle run open-app test test-core test-app package paths version doctor clean
 
 all: bundle
 
@@ -42,14 +44,14 @@ endif
 
 app: core
 	@echo "Building the SwiftUI app..."
-	cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS)
+	$(SWIFT_BUILD)
 
 bundle: app
 	@echo "Assembling $(APP_BUNDLE)..."
 	rm -rf "$(APP_BUNDLE)"
 	mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
-	cp "$$(cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS) --show-bin-path)/$(APP_NAME)" "$(APP_BINARY)"
-	sed -e "s/__VERSION__/$(VERSION)/g" -e "s/__APP_NAME__/$(APP_NAME)/g" $(APP_DIR)/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
+	cp "$$($(SWIFT_BUILD) --show-bin-path)/$(APP_NAME)" "$(APP_BINARY)"
+	sed -e "s/__VERSION__/$(VERSION)/g" -e "s/__APP_NAME__/$(APP_NAME)/g" -e "s/__MIN_MACOS__/$(MIN_MACOS)/g" $(APP_DIR)/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
 	cp assets/$(APP_NAME).icns "$(APP_BUNDLE)/Contents/Resources/$(APP_NAME).icns"
 	codesign --force --deep --sign - "$(APP_BUNDLE)"
 
@@ -78,14 +80,17 @@ paths:
 	@echo "root_dir=$(CURDIR)"
 	@echo "app_bundle=$(CURDIR)/$(APP_BUNDLE)"
 	@echo "zip_path=$(CURDIR)/$(ZIP_PATH)"
-	@echo "release_base=$(APP_NAME)-v$(VERSION)-macos-$(ARCH_LABEL)"
+
+version:
+	@echo $(VERSION)
 
 doctor:
-	@printf "swift:   %s\n" "$$(swift --version 2>/dev/null | head -1 || echo missing)"
+	@printf "swift:   %s\n" "$$(command -v swift >/dev/null 2>&1 && swift --version | head -1 || echo missing)"
 	@printf "cargo:   %s\n" "$$(cargo --version 2>/dev/null || echo missing)"
 	@printf "rustc:   %s\n" "$$(rustc --version 2>/dev/null || echo missing)"
-	@printf "xcode:   %s\n" "$$(xcode-select -p)"
+	@printf "xcode:   %s\n" "$$(xcode-select -p 2>/dev/null || echo missing)"
 	@printf "arch:    %s\n" "$(ARCH)"
+	@printf "min_macos: %s\n" "$(MIN_MACOS)"
 	@printf "version: %s\n" "$(VERSION)"
 
 clean:

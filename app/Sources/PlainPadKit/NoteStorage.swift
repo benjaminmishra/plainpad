@@ -1,18 +1,18 @@
 import Foundation
 
 public enum NoteStorageError: LocalizedError {
-    case missingDefaultPath
     case loadFailed(URL)
     case saveFailed(URL)
+    case invalidEncoding(URL)
 
     public var errorDescription: String? {
         switch self {
-        case .missingDefaultPath:
-            return "The default note location is unavailable."
         case .loadFailed(let url):
             return "Could not read \(url.lastPathComponent)."
         case .saveFailed(let url):
             return "Could not save \(url.lastPathComponent)."
+        case .invalidEncoding(let url):
+            return "\(url.lastPathComponent) is not valid UTF-8 text."
         }
     }
 }
@@ -23,5 +23,4 @@ public protocol NoteStorage {
     func defaultNoteURL() -> URL?
     func load(_ url: URL) throws -> String
     func save(_ text: String, to url: URL) throws
-    func resetDefaultNote() throws
 }
