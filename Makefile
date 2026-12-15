@@ -27,7 +27,7 @@ ifneq ($(wildcard $(XCODE_DEVELOPER_DIR)),)
 export DEVELOPER_DIR ?= $(XCODE_DEVELOPER_DIR)
 endif
 
-.PHONY: all core app bundle run open-app test test-core test-app windows package paths version doctor clean
+.PHONY: all core app bundle run open-app test test-core test-app windows linux package paths version doctor clean
 
 all: bundle
 
@@ -77,6 +77,10 @@ test-app: core
 windows:
 	cd shells/windows && PATH="$$HOME/.cargo/bin:$$PATH" cargo check --target x86_64-pc-windows-msvc
 
+# Builds the GTK 4 shell for Linux (requires libgtk-4-dev and pkg-config).
+linux:
+	cd shells/linux && PATH="$$HOME/.cargo/bin:$$PATH" cargo build --release
+
 package: bundle
 	@echo "Packaging $(ZIP_NAME)..."
 	rm -f "$(ZIP_PATH)" "$(ZIP_PATH).sha256"
@@ -102,4 +106,4 @@ doctor:
 	@printf "version: %s\n" "$(VERSION)"
 
 clean:
-	rm -rf "$(DIST_DIR)" "$(APP_DIR)/.build" "$(CORE_DIR)/target"
+	rm -rf "$(DIST_DIR)" "$(APP_DIR)/.build" "$(CORE_DIR)/target" "shells/windows/target" "shells/linux/target"

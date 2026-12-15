@@ -84,9 +84,45 @@ jobs:
             dist/PlainPad-v*-windows-x86_64.zip
             dist/PlainPad-v*-windows-x86_64.zip.sha256
 
+  linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK 4 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the tag matches VERSION
+        run: test "${GITHUB_REF_NAME}" = "v$(make -s version)"
+
+      - name: Test the Rust core
+        run: cargo test --manifest-path core/Cargo.toml
+
+      - name: Build and package the Linux app
+        run: |
+          VERSION="$(make -s version)"
+          cargo build --release --manifest-path shells/linux/Cargo.toml
+          mkdir -p dist
+          TAR_NAME="PlainPad-v${VERSION}-linux-x86_64.tar.gz"
+          tar -czf "dist/${TAR_NAME}" -C shells/linux/target/release PlainPad
+          (cd dist && sha256sum "${TAR_NAME}" > "${TAR_NAME}.sha256")
+
+      - name: Upload Linux release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: |
+            dist/PlainPad-v*-linux-x86_64.tar.gz
+            dist/PlainPad-v*-linux-x86_64.tar.gz.sha256
+
   publish:
     name: Publish GitHub Release
-    needs: [macos, windows]
+    needs: [macos, windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +145,7 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
           ls -la dist
-          gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/*.sha256 \
+          gh release create "${GITHUB_REF_NAME}" dist/*.zip dist/*.tar.gz dist/*.sha256 \
             --repo "${GITHUB_REPOSITORY}" \
             --title "PlainPad ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
