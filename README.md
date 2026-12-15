@@ -90,8 +90,8 @@ the workflow runs both test suites, builds a universal app, and attaches
 `PlainPad-v<VERSION>-macos-universal.zip` to a GitHub release.
 
 ```bash
-git tag -a v0.1.0 -m "PlainPad v0.1.0"
-git push origin v0.1.0
+git tag -a v0.2.0 -m "PlainPad v0.2.0"
+git push origin v0.2.0
 ```
 
 To package locally instead:

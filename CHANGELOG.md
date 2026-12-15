@@ -1,11 +1,21 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 - Tabs
 
 ### What's New
 - **Tabs**: up to 10 tabs open at once, each an independent text buffer with its own file and autosave. Open files land in new tabs, closing the last tab opens a fresh buffer.
 - **Keyboard shortcuts**: Cmd+T new tab, Cmd+W close tab, Cmd+] / Cmd+[ next / previous tab, Cmd+1–9 select a tab.
 - **Plain-text open panel**: `.txt` and other plain-text files can be opened from the app.
+
+### Installation
+Download `PlainPad-v0.2.0-macos-universal.zip` from the releases page, or:
+
+```sh
+brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
+brew install --cask plainpad
+```
+
+The app is ad-hoc signed and not notarized. On first launch, right-click the app and choose **Open**.
 
 ## v0.1.0 - SwiftUI + Rust rewrite
 
