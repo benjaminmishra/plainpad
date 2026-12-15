@@ -21,12 +21,12 @@ struct PlainPadCommands: Commands {
 
         CommandGroup(replacing: .saveItem) {
             Button("Save") {
-                save()
+                saveSelectedOrPrompt(in: workspace)
             }
             .keyboardShortcut("s")
 
             Button("Save As…") {
-                saveWithPanel()
+                saveSelectedAsPrompt(in: workspace)
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
         }
@@ -96,21 +96,5 @@ struct PlainPadCommands: Commands {
         panel.allowedContentTypes = [.text]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         workspace.open(url)
-    }
-
-    private func save() {
-        guard let tab = workspace.selectedTab else { return }
-        if tab.url != nil {
-            workspace.saveSelected()
-        } else {
-            saveWithPanel()
-        }
-    }
-
-    private func saveWithPanel() {
-        guard let tab = workspace.selectedTab,
-              let url = savePanelURL(suggestedName: tab.url == nil ? "Untitled.txt" : tab.title)
-        else { return }
-        workspace.saveSelected(as: url)
     }
 }

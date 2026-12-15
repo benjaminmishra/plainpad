@@ -11,6 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Asked before quitting; returns false to cancel.
     var shouldTerminate: (() -> Bool)?
 
+    /// Called when the app loses focus so pending autosaves flush promptly.
+    var onResignActive: (() -> Void)?
+
     private var pendingFiles: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -29,6 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    func applicationWillResignActive(_ notification: Notification) {
+        onResignActive?()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

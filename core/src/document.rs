@@ -2,53 +2,59 @@
 //! autosave and error reporting.
 
 use crate::note;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 pub const MAX_TABS: usize = 10;
+pub const AUTOSAVE_DELAY_MS: u64 = 400;
 
 #[derive(Debug)]
 pub struct Tab {
     pub id: u64,
     pub text: String,
     pub url: Option<PathBuf>,
-    saved_text: String,
+    dirty: bool,
+    autosave_pending: bool,
 }
 
 impl Tab {
     fn new(id: u64, text: String, url: Option<PathBuf>) -> Self {
         Self {
             id,
-            saved_text: text.clone(),
             text,
             url,
+            dirty: false,
+            autosave_pending: false,
         }
     }
 
-    pub fn display_name(&self) -> String {
+    pub fn display_name(&self) -> Cow<'_, str> {
         self.url
             .as_ref()
             .and_then(|url| url.file_name())
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Untitled".to_string())
+            .map(|name| name.to_string_lossy())
+            .unwrap_or(Cow::Borrowed("Untitled"))
     }
 
     /// Name for the tab strip and window title, marked when unsaved.
-    pub fn label(&self) -> String {
-        if self.has_unsaved_changes() {
-            format!("{} *", self.display_name())
+    pub fn label(&self) -> Cow<'_, str> {
+        let name = self.display_name();
+        if self.dirty {
+            Cow::Owned(format!("{name} *"))
         } else {
-            self.display_name()
+            name
         }
     }
 
-    /// True when closing would lose text: never-saved buffers and buffers
-    /// whose last save failed.
+    /// True when closing would lose text: never-saved non-empty buffers,
+    /// buffers awaiting debounced autosave, and buffers whose last save failed.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.text != self.saved_text
+        self.dirty
     }
 
     fn mark_saved(&mut self) {
-        self.saved_text = self.text.clone();
+        self.dirty = false;
+        self.autosave_pending = false;
     }
 }
 
@@ -107,11 +113,16 @@ impl Workspace {
         self.tabs.len() < MAX_TABS
     }
 
+    pub fn has_pending_autosave(&self) -> bool {
+        self.tabs.iter().any(|tab| tab.autosave_pending)
+    }
+
     pub fn new_tab(&mut self) -> bool {
         if !self.can_add_tab() {
             self.error = Some(limit_message());
             return false;
         }
+        self.flush_tab(self.selected);
         let tab = Tab::new(self.take_id(), String::new(), None);
         self.append(tab);
         true
@@ -120,7 +131,7 @@ impl Workspace {
     /// Opens a file in a new tab, or selects its tab when already open.
     pub fn open(&mut self, path: &Path) -> bool {
         if let Some(index) = self.tabs.iter().position(|tab| tab.url.as_deref() == Some(path)) {
-            self.selected = index;
+            self.select(index);
             return true;
         }
         if !self.can_add_tab() {
@@ -129,6 +140,7 @@ impl Workspace {
         }
         match note::load_text(path) {
             Ok(Some(text)) => {
+                self.flush_tab(self.selected);
                 let tab = Tab::new(self.take_id(), text, Some(path.to_path_buf()));
                 self.append(tab);
                 true
@@ -152,13 +164,16 @@ impl Workspace {
         if self.tabs.is_empty() {
             let id = self.take_id();
             self.replace_tabs(Tab::new(id, String::new(), None));
+        } else if index < self.selected {
+            self.selected -= 1;
         } else if self.selected >= self.tabs.len() {
             self.selected = self.tabs.len() - 1;
         }
     }
 
     pub fn select(&mut self, index: usize) {
-        if index < self.tabs.len() {
+        if index < self.tabs.len() && index != self.selected {
+            self.flush_tab(self.selected);
             self.selected = index;
         }
     }
@@ -166,30 +181,79 @@ impl Workspace {
     /// Selects the tab shown as `number`, counting from 1 like the menus.
     pub fn select_number(&mut self, number: usize) {
         if number >= 1 && number <= self.tabs.len() {
-            self.selected = number - 1;
+            self.select(number - 1);
         }
     }
 
     pub fn select_next(&mut self) {
-        self.selected = (self.selected + 1) % self.tabs.len();
+        if self.tabs.len() > 1 {
+            let next = (self.selected + 1) % self.tabs.len();
+            self.select(next);
+        }
     }
 
     pub fn select_previous(&mut self) {
-        self.selected = (self.selected + self.tabs.len() - 1) % self.tabs.len();
+        if self.tabs.len() > 1 {
+            let previous = (self.selected + self.tabs.len() - 1) % self.tabs.len();
+            self.select(previous);
+        }
     }
 
-    /// Replaces the selected buffer's text and autosaves it.
+    /// Replaces the selected buffer's text in memory and marks file-backed
+    /// tabs for debounced autosave. Returns true when visible chrome state
+    /// (dirty flag or pending autosave state) changed.
     pub fn edit_selected(&mut self, text: &str) -> bool {
-        self.tabs[self.selected].text.clear();
-        self.tabs[self.selected].text.push_str(text);
-        self.save_selected()
+        let tab = &mut self.tabs[self.selected];
+        if tab.text == text {
+            return false;
+        }
+        let was_dirty = tab.dirty;
+        let was_pending = tab.autosave_pending;
+
+        tab.text.clear();
+        tab.text.push_str(text);
+        if tab.url.is_some() {
+            tab.dirty = true;
+            tab.autosave_pending = true;
+        } else {
+            tab.dirty = !tab.text.is_empty();
+            tab.autosave_pending = false;
+        }
+
+        tab.dirty != was_dirty || tab.autosave_pending != was_pending
+    }
+
+    /// Persists any pending debounced autosaves. Returns true when chrome state
+    /// changed. Autosave failures leave the tab marked dirty without surfacing
+    /// a modal error while typing; explicit saves surface the error.
+    pub fn flush_autosave(&mut self) -> bool {
+        let mut changed = false;
+        for index in 0..self.tabs.len() {
+            if self.flush_tab(index) {
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// Saves the selected tab to its file. Untitled tabs are left alone.
     pub fn save_selected(&mut self) -> bool {
-        match self.tabs[self.selected].url.clone() {
-            Some(url) => self.save_selected_to(&url),
-            None => false,
+        let tab = &mut self.tabs[self.selected];
+        let Some(path) = tab.url.as_deref() else {
+            return false;
+        };
+        match note::save(path, tab.text.as_bytes()) {
+            Ok(()) => {
+                tab.mark_saved();
+                self.error = None;
+                true
+            }
+            Err(err) => {
+                let message = format!("Could not save {}: {}", path.display(), err);
+                tab.autosave_pending = false;
+                self.error = Some(message);
+                false
+            }
         }
     }
 
@@ -209,6 +273,22 @@ impl Workspace {
         self.save_selected_to(path)
     }
 
+    fn flush_tab(&mut self, index: usize) -> bool {
+        let Some(tab) = self.tabs.get_mut(index) else {
+            return false;
+        };
+        if !tab.autosave_pending {
+            return false;
+        }
+        tab.autosave_pending = false;
+        if let Some(path) = tab.url.as_deref() {
+            if note::save(path, tab.text.as_bytes()).is_ok() {
+                tab.dirty = false;
+            }
+        }
+        true
+    }
+
     fn save_selected_to(&mut self, path: &Path) -> bool {
         let result = note::save(path, self.tabs[self.selected].text.as_bytes());
         match result {
@@ -220,6 +300,7 @@ impl Workspace {
                 true
             }
             Err(err) => {
+                self.tabs[self.selected].autosave_pending = false;
                 self.error = Some(format!("Could not save {}: {}", path.display(), err));
                 false
             }
@@ -484,21 +565,81 @@ mod tests {
     }
 
     #[test]
-    fn editing_autosaves_to_the_file() {
+    fn closing_an_earlier_tab_keeps_the_active_tab_selected() {
+        let note = TempNote::new();
+        let mut workspace = workspace_with(&note, "first");
+        assert!(workspace.new_tab());
+        workspace.edit_selected("second");
+        assert!(workspace.new_tab());
+        workspace.edit_selected("third");
+        assert!(workspace.new_tab());
+        workspace.edit_selected("fourth");
+
+        workspace.select(2);
+        assert_eq!(workspace.selected().text, "third");
+        workspace.close(0);
+        assert_eq!(workspace.selected_index(), 1);
+        assert_eq!(workspace.selected().text, "third");
+    }
+
+    #[test]
+    fn editing_defers_disk_write_until_flush_autosave() {
         let note = TempNote::new();
         let mut workspace = workspace_with(&note, "old");
-        workspace.edit_selected("typed");
-        assert_eq!(fs::read_to_string(note.path()).unwrap(), "typed");
+        assert!(workspace.edit_selected("typed"));
+        // Subsequent edits while already dirty do not change chrome state.
+        assert!(!workspace.edit_selected("typed more"));
+        // Unchanged text is a no-op.
+        assert!(!workspace.edit_selected("typed more"));
+        assert!(workspace.selected().has_unsaved_changes());
+        assert!(workspace.has_pending_autosave());
+        assert_eq!(fs::read_to_string(note.path()).unwrap(), "old");
+
+        assert!(workspace.flush_autosave());
+        assert!(!workspace.flush_autosave());
+        assert_eq!(fs::read_to_string(note.path()).unwrap(), "typed more");
+        assert!(!workspace.selected().has_unsaved_changes());
+        assert!(!workspace.has_pending_autosave());
+    }
+
+    #[test]
+    fn switching_tabs_flushes_pending_autosave() {
+        let note = TempNote::new();
+        let mut workspace = workspace_with(&note, "old");
+        workspace.edit_selected("updated");
+        assert_eq!(fs::read_to_string(note.path()).unwrap(), "old");
+
+        assert!(workspace.new_tab());
+        assert_eq!(fs::read_to_string(note.path()).unwrap(), "updated");
+        assert!(!workspace.tabs()[0].has_unsaved_changes());
+    }
+
+    #[test]
+    fn editing_an_untitled_tab_keeps_it_dirty_until_emptied() {
+        let note = TempNote::new();
+        let mut workspace = workspace_with(&note, "");
+        assert!(workspace.new_tab());
+        assert!(workspace.edit_selected("draft"));
+        assert!(workspace.selected().has_unsaved_changes());
+        assert!(!workspace.has_pending_autosave());
+        assert!(!workspace.edit_selected("drafts"));
+        assert!(workspace.edit_selected(""));
         assert!(!workspace.selected().has_unsaved_changes());
     }
 
     #[test]
-    fn editing_an_untitled_tab_keeps_it_dirty() {
+    fn failed_autosave_keeps_tab_dirty_without_modal_error() {
         let note = TempNote::new();
-        let mut workspace = workspace_with(&note, "");
-        assert!(workspace.new_tab());
-        assert!(!workspace.edit_selected("draft"));
+        let dir = note.path().parent().unwrap().to_path_buf();
+        fs::create_dir_all(&dir).unwrap();
+        let mut workspace = Workspace::with_default_note(Some(note.path().to_path_buf()));
+        // Point the tab at an unwritable directory path to simulate save failure.
+        workspace.tabs[0].url = Some(dir);
+        workspace.edit_selected("draft");
+        assert!(workspace.flush_autosave());
         assert!(workspace.selected().has_unsaved_changes());
+        assert!(!workspace.has_pending_autosave());
+        assert!(workspace.error().is_none());
     }
 
     #[test]

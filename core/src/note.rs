@@ -69,11 +69,16 @@ pub fn load_text(path: &Path) -> Result<Option<String>, LoadError> {
 /// Writes through a sibling temporary file and an atomic rename, so a crash
 /// or full disk mid-write cannot truncate the existing note.
 pub fn save(path: &Path, text: &[u8]) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
     let temp = temp_path(path);
-    let result = write_and_rename(&temp, path, text);
+    let result = match write_and_rename(&temp, path, text) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            write_and_rename(&temp, path, text)
+        }
+        other => other,
+    };
     if result.is_err() {
         fs::remove_file(&temp).ok();
     }
@@ -93,7 +98,7 @@ fn temp_path(path: &Path) -> PathBuf {
 fn write_and_rename(temp: &Path, path: &Path, text: &[u8]) -> io::Result<()> {
     let mut file = fs::File::create(temp)?;
     file.write_all(text)?;
-    file.sync_all()?;
+    file.sync_data()?;
     drop(file);
     fs::rename(temp, path)
 }

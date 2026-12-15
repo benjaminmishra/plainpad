@@ -8,16 +8,41 @@ enum CloseChoice {
     case cancelled
 }
 
-/// Closes a tab, asking first when the buffer would be lost.
+/// Saves the selected tab, prompting for a destination when it is untitled.
+@MainActor
+@discardableResult
+func saveSelectedOrPrompt(in workspace: Workspace) -> Bool {
+    guard let tab = workspace.selectedTab else { return false }
+    if tab.url != nil {
+        return workspace.saveSelected()
+    }
+    return saveSelectedAsPrompt(in: workspace)
+}
+
+/// Prompts for a destination and saves the selected tab there.
+@MainActor
+@discardableResult
+func saveSelectedAsPrompt(in workspace: Workspace) -> Bool {
+    guard let tab = workspace.selectedTab,
+          let url = savePanelURL(suggestedName: tab.url == nil ? "Untitled.txt" : tab.title)
+    else { return false }
+    return workspace.saveSelected(as: url)
+}
+
+/// Closes a tab, flushing pending autosaves first and asking only when
+/// unsaved changes would actually be lost.
 @MainActor
 func requestClose(_ index: Int, in workspace: Workspace) {
-    workspace.select(index)
-    guard let tab = workspace.selectedTab else { return }
+    workspace.flushAutosave()
+    guard workspace.state.tabs.indices.contains(index) else { return }
+    let tab = workspace.state.tabs[index]
     guard tab.dirty else {
         workspace.close(index)
         return
     }
-    switch promptToSave(tab, in: workspace) {
+    workspace.select(index)
+    guard let selected = workspace.selectedTab else { return }
+    switch promptToSave(selected, in: workspace) {
     case .saved, .discarded:
         workspace.close(index)
     case .cancelled:
@@ -25,9 +50,11 @@ func requestClose(_ index: Int, in workspace: Workspace) {
     }
 }
 
-/// True when it is safe to quit: every unsaved tab was saved or discarded.
+/// True when it is safe to quit: every pending autosave is flushed and every
+/// remaining unsaved tab was saved or discarded.
 @MainActor
 func confirmQuit(workspace: Workspace) -> Bool {
+    workspace.flushAutosave()
     for index in workspace.state.tabs.indices where workspace.state.tabs[index].dirty {
         workspace.select(index)
         if promptToSave(workspace.state.tabs[index], in: workspace) == .cancelled {
@@ -49,13 +76,7 @@ func promptToSave(_ tab: TabInfo, in workspace: Workspace) -> CloseChoice {
 
     switch alert.runModal() {
     case .alertFirstButtonReturn:
-        if tab.url != nil {
-            workspace.saveSelected()
-        } else {
-            guard let url = savePanelURL(suggestedName: "\(tab.title).txt") else { return .cancelled }
-            workspace.saveSelected(as: url)
-        }
-        return workspace.state.error == nil ? .saved : .cancelled
+        return saveSelectedOrPrompt(in: workspace) ? .saved : .cancelled
     case .alertSecondButtonReturn:
         return .discarded
     default:

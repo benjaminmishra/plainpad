@@ -16,6 +16,9 @@ struct PlainPadApp: App {
                     appDelegate.shouldTerminate = {
                         confirmQuit(workspace: workspace)
                     }
+                    appDelegate.onResignActive = {
+                        workspace.flushAutosave()
+                    }
                 }
         }
         .commands {

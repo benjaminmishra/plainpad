@@ -102,4 +102,4 @@ doctor:
 	@printf "version: %s\n" "$(VERSION)"
 
 clean:
-	rm -rf "$(DIST_DIR)" "20 20 701 12 61 79 80 81 98 398 702 33 100 204 250 395 399 400APP_DIR)/.build" "$(CORE_DIR)/target"
+	rm -rf "$(DIST_DIR)" "$(APP_DIR)/.build" "$(CORE_DIR)/target"

@@ -4,12 +4,12 @@
 //! the same C ABI as the SwiftUI shell (see src/ffi.rs in the core crate);
 //! this file only wires that state to Windows controls.
 
-use plainpad_core::default_note_dir;
 use plainpad_core::ffi::{
-    pp_free, pp_workspace_clear_error, pp_workspace_close, pp_workspace_create,
-    pp_workspace_edit_selected, pp_workspace_free, pp_workspace_new_tab, pp_workspace_open,
-    pp_workspace_save_selected, pp_workspace_save_selected_as, pp_workspace_select,
-    pp_workspace_select_next, pp_workspace_select_number, pp_workspace_select_previous,
+    pp_config_dir, pp_free, pp_workspace_clear_error, pp_workspace_close, pp_workspace_create,
+    pp_workspace_edit_selected, pp_workspace_flush_autosave, pp_workspace_free,
+    pp_workspace_new_tab, pp_workspace_open, pp_workspace_save_selected,
+    pp_workspace_save_selected_as, pp_workspace_select, pp_workspace_select_next,
+    pp_workspace_select_number, pp_workspace_select_previous, pp_workspace_selected_text,
     pp_workspace_state, PpWorkspace,
 };
 use serde_json::Value;
@@ -23,24 +23,27 @@ use windows_sys::Win32::Graphics::Gdi::{
     HDC,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows_sys::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, GetSaveFileNameW, OFN_FILEMUSTEXIST, OFN_OVERWRITEPROMPT, OFN_PATHMUSTEXIST,
     OPENFILENAMEW,
 };
 use windows_sys::Win32::UI::Controls::{
-    InitCommonControlsEx, NMHDR, TCIF_TEXT, TCITEMW, TCM_DELETEALLITEMS, TCM_GETCURSEL,
-    TCM_INSERTITEMW, TCM_SETCURSEL, TCN_SELCHANGE, ICC_TAB_CLASSES, INITCOMMONCONTROLSEX,
+    InitCommonControlsEx, ICC_TAB_CLASSES, INITCOMMONCONTROLSEX, NMHDR, TCIF_TEXT, TCITEMW,
+    TCM_DELETEITEM, TCM_GETCURSEL, TCM_INSERTITEMW, TCM_SETCURSEL, TCM_SETITEMW, TCN_SELCHANGE,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateAcceleratorTableW, CreateMenu, CreateWindowExW, DefWindowProcW,
-    DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW, GetWindowTextLengthW,
-    GetWindowTextW, LoadCursorW, MessageBoxW, MoveWindow, PostQuitMessage, RegisterClassW,
-    SendMessageW, SetWindowTextW, ShowWindow, TranslateAcceleratorW, TranslateMessage, ACCEL,
-    CW_USEDEFAULT, ES_AUTOVSCROLL, ES_MULTILINE, ES_WANTRETURN, FCONTROL, FVIRTKEY, HACCEL, HMENU,
-    IDC_ARROW, IDNO, IDYES, MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_YESNOCANCEL, MF_STRING, MSG,
-    SW_SHOW, WINDOW_EX_STYLE, WM_CLOSE, WM_COMMAND, WM_CTLCOLOREDIT, WM_DESTROY, WM_NOTIFY, WM_SIZE,
-    WNDCLASSW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
+    DestroyAcceleratorTable, DestroyWindow, DispatchMessageW, GetClientRect, GetMessageW,
+    GetWindowTextLengthW, GetWindowTextW, KillTimer, LoadCursorW, MessageBoxW, MoveWindow,
+    PostQuitMessage, RegisterClassW, SendMessageW, SetTimer, SetWindowTextW, ShowWindow,
+    TranslateAcceleratorW, TranslateMessage, ACCEL, CW_USEDEFAULT, ES_AUTOVSCROLL, ES_MULTILINE,
+    ES_WANTRETURN, FCONTROL, FSHIFT, FVIRTKEY, HACCEL, HMENU, IDC_ARROW, IDNO, IDYES,
+    MB_ICONERROR, MB_ICONWARNING, MB_OK, MB_YESNOCANCEL, MF_STRING, MSG, SW_SHOW, WA_INACTIVE,
+    WINDOW_EX_STYLE, WM_ACTIVATE, WM_CLOSE, WM_COMMAND, WM_CTLCOLOREDIT, WM_DESTROY, WM_NOTIFY,
+    WM_SIZE, WM_TIMER, WNDCLASSW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VISIBLE,
+    WS_VSCROLL,
 };
 
 const ID_NEW_TAB: usize = 1001;
@@ -56,8 +59,9 @@ const ID_THEME_DARK: usize = 1010;
 const ID_QUIT: usize = 1011;
 const ID_TAB_FIRST: usize = 1100;
 
+const AUTOSAVE_TIMER_ID: usize = 1;
 const EN_CHANGE: u32 = 0x0300;
-const EM_SETBKGNDCOLOR: u32 = 0x0444;
+const EM_SETLIMITTEXT: u32 = 0x00C5;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Theme {
@@ -110,12 +114,13 @@ impl TabView {
     }
 }
 
-/// Decoded snapshot of the core state (see plainpad_core.h).
+/// Decoded snapshot of the core chrome state (see plainpad_core.h).
 struct ShellState {
     tabs: Vec<TabView>,
     selected: usize,
-    text: String,
     error: Option<String>,
+    autosave_delay_ms: u32,
+    autosave_pending: bool,
 }
 
 impl ShellState {
@@ -126,8 +131,9 @@ impl ShellState {
                 .map(|tabs| tabs.iter().map(TabView::from_json).collect())
                 .unwrap_or_default(),
             selected: value["selected"].as_u64().unwrap_or(0) as usize,
-            text: value["text"].as_str().unwrap_or("").to_string(),
             error: value["error"].as_str().map(str::to_owned),
+            autosave_delay_ms: value["autosave_delay_ms"].as_u64().unwrap_or(400) as u32,
+            autosave_pending: value["autosave_pending"].as_bool().unwrap_or(false),
         }
     }
 
@@ -135,8 +141,9 @@ impl ShellState {
         Self {
             tabs: Vec::new(),
             selected: 0,
-            text: String::new(),
             error: Some("The document core is unavailable.".to_string()),
+            autosave_delay_ms: 400,
+            autosave_pending: false,
         }
     }
 
@@ -151,6 +158,9 @@ struct App {
     editor: HWND,
     workspace: *mut PpWorkspace,
     state: ShellState,
+    rendered_labels: Vec<String>,
+    rendered_selected: Option<usize>,
+    rendered_title: String,
     theme: Theme,
     editor_brush: HBRUSH,
     editor_background: COLORREF,
@@ -207,41 +217,124 @@ fn read_state(workspace: *mut PpWorkspace) -> ShellState {
         .unwrap_or_else(ShellState::unavailable)
 }
 
-/// Redraws the chrome from the core state. The editor text is only
-/// overwritten when `sync_editor` is set, so typing keeps its caret.
+fn selected_text_wide(workspace: *mut PpWorkspace) -> Vec<u16> {
+    let slice = unsafe { pp_workspace_selected_text(workspace) };
+    if !slice.ok || slice.len == 0 || slice.ptr.is_null() {
+        return vec![0];
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(slice.ptr, slice.len) };
+    match std::str::from_utf8(bytes) {
+        Ok(text) => wide(text),
+        Err(_) => wide(&String::from_utf8_lossy(bytes)),
+    }
+}
+
+fn config_dir() -> Option<PathBuf> {
+    let buffer = pp_config_dir();
+    if !buffer.ok {
+        return None;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(buffer.ptr, buffer.len) };
+    let path = PathBuf::from(String::from_utf8_lossy(bytes).into_owned());
+    unsafe { pp_free(buffer.ptr, buffer.len) };
+    Some(path)
+}
+
+fn schedule_autosave(app: &App) {
+    unsafe {
+        SetTimer(
+            app.window,
+            AUTOSAVE_TIMER_ID,
+            app.state.autosave_delay_ms,
+            None,
+        );
+    }
+}
+
+fn cancel_autosave(app: &App) {
+    unsafe {
+        KillTimer(app.window, AUTOSAVE_TIMER_ID);
+    }
+}
+
+fn flush_autosave(app: &mut App) {
+    cancel_autosave(app);
+    if unsafe { pp_workspace_flush_autosave(app.workspace) } {
+        refresh(app, false);
+    }
+}
+
+/// Differentially updates the tab strip and window title from core state.
+/// The editor text is only overwritten when `sync_editor` is set, so typing
+/// keeps its caret and avoids redundant Win32 control churn.
 fn refresh(app: &mut App, sync_editor: bool) {
     app.state = read_state(app.workspace);
     app.syncing = true;
     unsafe {
-        SendMessageW(app.tab_control, TCM_DELETEALLITEMS, 0, 0);
-        for (index, tab) in app.state.tabs.iter().enumerate() {
-            let mut label = wide(&tab.label);
-            let mut item = TCITEMW {
-                mask: TCIF_TEXT,
-                dwState: 0,
-                dwStateMask: 0,
-                pszText: label.as_mut_ptr(),
-                cchTextMax: 0,
-                iImage: 0,
-                lParam: 0,
-            };
-            SendMessageW(
-                app.tab_control,
-                TCM_INSERTITEMW,
-                index,
-                &mut item as *mut TCITEMW as isize,
-            );
+        let new_len = app.state.tabs.len();
+        let old_len = app.rendered_labels.len();
+
+        // Remove excess tabs from the end.
+        for index in (new_len..old_len).rev() {
+            SendMessageW(app.tab_control, TCM_DELETEITEM, index, 0);
         }
-        SendMessageW(app.tab_control, TCM_SETCURSEL, app.state.selected, 0);
+        app.rendered_labels.truncate(new_len);
+
+        // Update changed labels in place; append newly created tabs.
+        for (index, tab) in app.state.tabs.iter().enumerate() {
+            let needs_insert = index >= app.rendered_labels.len();
+            let needs_update = !needs_insert && app.rendered_labels[index] != tab.label;
+            if needs_insert || needs_update {
+                let mut label = wide(&tab.label);
+                let mut item = TCITEMW {
+                    mask: TCIF_TEXT,
+                    dwState: 0,
+                    dwStateMask: 0,
+                    pszText: label.as_mut_ptr(),
+                    cchTextMax: 0,
+                    iImage: 0,
+                    lParam: 0,
+                };
+                let message = if needs_insert {
+                    TCM_INSERTITEMW
+                } else {
+                    TCM_SETITEMW
+                };
+                SendMessageW(
+                    app.tab_control,
+                    message,
+                    index,
+                    &mut item as *mut TCITEMW as isize,
+                );
+                if needs_insert {
+                    app.rendered_labels.push(tab.label.clone());
+                } else {
+                    app.rendered_labels[index] = tab.label.clone();
+                }
+            }
+        }
+
+        if app.rendered_selected != Some(app.state.selected) || old_len != new_len {
+            SendMessageW(app.tab_control, TCM_SETCURSEL, app.state.selected, 0);
+            app.rendered_selected = Some(app.state.selected);
+        }
 
         if sync_editor {
-            let text = wide(&app.state.text);
+            let text = selected_text_wide(app.workspace);
             SetWindowTextW(app.editor, text.as_ptr());
         }
 
-        let label = app.state.selected_tab().map(|tab| tab.label.as_str()).unwrap_or("Untitled");
-        let title = wide(&format!("PlainPad - {label}"));
-        SetWindowTextW(app.window, title.as_ptr());
+        let label = app
+            .state
+            .selected_tab()
+            .map(|tab| tab.label.as_str())
+            .unwrap_or("Untitled");
+        let title = format!("PlainPad - {label}");
+        if app.rendered_title != title {
+            let wide_title = wide(&title);
+            SetWindowTextW(app.window, wide_title.as_ptr());
+            app.rendered_title = title;
+        }
     }
     app.syncing = false;
 }
@@ -277,33 +370,31 @@ fn apply_theme(app: &mut App) {
             DeleteObject(app.editor_brush);
         }
         app.editor_brush = CreateSolidBrush(background);
-        SendMessageW(app.editor, EM_SETBKGNDCOLOR, 0, background as isize);
         InvalidateRect(app.editor, ptr::null(), 1);
     }
 }
 
 fn system_prefers_dark() -> bool {
-    use std::process::Command;
-    let output = Command::new("reg")
-        .args([
-            "query",
-            "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-            "/v",
-            "AppsUseLightTheme",
-        ])
-        .output();
-    match output {
-        Ok(output) => String::from_utf8_lossy(&output.stdout)
-            .split_whitespace()
-            .last()
-            .map(|value| value == "0x0")
-            .unwrap_or(false),
-        Err(_) => false,
-    }
+    let subkey = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+    let value_name = wide("AppsUseLightTheme");
+    let mut data: u32 = 1;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            value_name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            ptr::null_mut(),
+            &mut data as *mut u32 as *mut _,
+            &mut size,
+        )
+    };
+    status == 0 && data == 0
 }
 
 fn theme_path() -> Option<PathBuf> {
-    default_note_dir().map(|dir| dir.join("theme.txt"))
+    config_dir().map(|dir| dir.join("theme.txt"))
 }
 
 fn load_theme() -> Theme {
@@ -339,7 +430,8 @@ fn open_dialog(owner: HWND) -> Option<PathBuf> {
 fn save_dialog(owner: HWND, suggested: &str) -> Option<PathBuf> {
     let mut buffer = vec![0u16; 2048];
     let suggested = wide(suggested);
-    buffer[..suggested.len() - 1].copy_from_slice(&suggested[..suggested.len() - 1]);
+    let copy_len = suggested.len().saturating_sub(1).min(buffer.len() - 1);
+    buffer[..copy_len].copy_from_slice(&suggested[..copy_len]);
     let filter = wide("Text Files\0*.txt\0All Files\0*.*\0");
     let mut dialog: OPENFILENAMEW = unsafe { std::mem::zeroed() };
     dialog.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
@@ -358,7 +450,13 @@ fn path_from_buffer(buffer: &[u16]) -> PathBuf {
 }
 
 fn save(app: &mut App) -> bool {
-    if app.state.selected_tab().and_then(|tab| tab.path.as_ref()).is_some() {
+    cancel_autosave(app);
+    if app
+        .state
+        .selected_tab()
+        .and_then(|tab| tab.path.as_ref())
+        .is_some()
+    {
         let saved = unsafe { pp_workspace_save_selected(app.workspace) };
         refresh(app, false);
         show_error(app);
@@ -369,6 +467,7 @@ fn save(app: &mut App) -> bool {
 }
 
 fn save_as(app: &mut App) -> bool {
+    cancel_autosave(app);
     let suggested = app
         .state
         .selected_tab()
@@ -389,17 +488,19 @@ fn save_as(app: &mut App) -> bool {
 
 fn open_file(app: &mut App) {
     if let Some(path) = open_dialog(app.window) {
-        with_path(&path, |ptr, len| unsafe {
+        cancel_autosave(app);
+        let opened = with_path(&path, |ptr, len| unsafe {
             pp_workspace_open(app.workspace, ptr, len)
         });
-        refresh(app, true);
+        refresh(app, opened);
         show_error(app);
     }
 }
 
 fn new_tab(app: &mut App) {
-    unsafe { pp_workspace_new_tab(app.workspace) };
-    refresh(app, true);
+    cancel_autosave(app);
+    let added = unsafe { pp_workspace_new_tab(app.workspace) };
+    refresh(app, added);
     show_error(app);
 }
 
@@ -426,8 +527,15 @@ fn confirm_discard(app: &mut App) -> bool {
 }
 
 fn close_tab(app: &mut App) {
+    flush_autosave(app);
     let index = app.state.selected;
-    if app.state.selected_tab().map(|tab| tab.dirty).unwrap_or(false) && !confirm_discard(app) {
+    if app
+        .state
+        .selected_tab()
+        .map(|tab| tab.dirty)
+        .unwrap_or(false)
+        && !confirm_discard(app)
+    {
         return;
     }
     unsafe { pp_workspace_close(app.workspace, index) };
@@ -435,6 +543,10 @@ fn close_tab(app: &mut App) {
 }
 
 fn select_tab(app: &mut App, index: usize) {
+    if index == app.state.selected {
+        return;
+    }
+    cancel_autosave(app);
     unsafe { pp_workspace_select(app.workspace, index) };
     refresh(app, true);
 }
@@ -446,12 +558,13 @@ fn set_theme(app: &mut App, theme: Theme) {
 }
 
 fn confirm_quit(app: &mut App) -> bool {
+    flush_autosave(app);
     for index in 0..app.state.tabs.len() {
         if !app.state.tabs[index].dirty {
             continue;
         }
         unsafe { pp_workspace_select(app.workspace, index) };
-        refresh(app, false);
+        refresh(app, true);
         if !confirm_discard(app) {
             return false;
         }
@@ -471,23 +584,32 @@ fn handle_command(app: &mut App, id: usize) {
         }
         ID_CLOSE_TAB => close_tab(app),
         ID_NEXT_TAB => {
-            unsafe { pp_workspace_select_next(app.workspace) };
-            refresh(app, true);
+            if app.state.tabs.len() > 1 {
+                cancel_autosave(app);
+                unsafe { pp_workspace_select_next(app.workspace) };
+                refresh(app, true);
+            }
         }
         ID_PREV_TAB => {
-            unsafe { pp_workspace_select_previous(app.workspace) };
-            refresh(app, true);
+            if app.state.tabs.len() > 1 {
+                cancel_autosave(app);
+                unsafe { pp_workspace_select_previous(app.workspace) };
+                refresh(app, true);
+            }
         }
         ID_THEME_SYSTEM => set_theme(app, Theme::System),
         ID_THEME_LIGHT => set_theme(app, Theme::Light),
         ID_THEME_DARK => set_theme(app, Theme::Dark),
         ID_QUIT => unsafe {
-            DestroyWindow(app.window);
+            SendMessageW(app.window, WM_CLOSE, 0, 0);
         },
         id if id >= ID_TAB_FIRST => {
             let number = id - ID_TAB_FIRST + 1;
-            unsafe { pp_workspace_select_number(app.workspace, number) };
-            refresh(app, true);
+            if number >= 1 && number <= app.state.tabs.len() && number - 1 != app.state.selected {
+                cancel_autosave(app);
+                unsafe { pp_workspace_select_number(app.workspace, number) };
+                refresh(app, true);
+            }
         }
         _ => {}
     }
@@ -505,28 +627,47 @@ unsafe extern "system" fn window_proc(
             let notification = ((wparam >> 16) & 0xffff) as u32;
             if notification == EN_CHANGE {
                 with_app(|app| {
-                    if app.syncing {
+                    if app.syncing || lparam as HWND != app.editor {
                         return;
                     }
                     let text = window_text(app.editor);
-                    with_bytes(&text, |ptr, len| unsafe {
+                    let chrome_changed = with_bytes(&text, |ptr, len| unsafe {
                         pp_workspace_edit_selected(app.workspace, ptr, len)
                     });
-                    // Autosave failures stay visible as the tab's dirty marker.
-                    unsafe { pp_workspace_clear_error(app.workspace) };
-                    refresh(app, false);
+                    if chrome_changed {
+                        refresh(app, false);
+                    }
+                    if app.state.autosave_pending {
+                        schedule_autosave(app);
+                    } else {
+                        cancel_autosave(app);
+                    }
                 });
             } else {
                 with_app(|app| handle_command(app, id));
             }
             0
         }
+        WM_TIMER => {
+            if wparam == AUTOSAVE_TIMER_ID {
+                with_app(flush_autosave);
+            }
+            0
+        }
+        WM_ACTIVATE => {
+            if (wparam & 0xffff) as u32 == WA_INACTIVE {
+                with_app(flush_autosave);
+            }
+            DefWindowProcW(hwnd, message, wparam, lparam)
+        }
         WM_NOTIFY => {
             let header = &*(lparam as *const NMHDR);
             if header.code == TCN_SELCHANGE {
                 with_app(|app| {
                     let index = SendMessageW(app.tab_control, TCM_GETCURSEL, 0, 0);
-                    select_tab(app, index as usize);
+                    if index >= 0 {
+                        select_tab(app, index as usize);
+                    }
                 });
             }
             0
@@ -539,7 +680,14 @@ unsafe extern "system" fn window_proc(
                 let height = rect.bottom - rect.top;
                 let tab_height = 28;
                 MoveWindow(app.tab_control, 0, 0, width, tab_height, 1);
-                MoveWindow(app.editor, 0, tab_height, width, (height - tab_height).max(0), 1);
+                MoveWindow(
+                    app.editor,
+                    0,
+                    tab_height,
+                    width,
+                    (height - tab_height).max(0),
+                    1,
+                );
             });
             0
         }
@@ -576,21 +724,46 @@ fn build_menu() -> HMENU {
         AppendMenuW(file, MF_STRING, ID_NEW_TAB, wide("New Tab\tCtrl+T").as_ptr());
         AppendMenuW(file, MF_STRING, ID_OPEN, wide("Open...\tCtrl+O").as_ptr());
         AppendMenuW(file, MF_STRING, ID_SAVE, wide("Save\tCtrl+S").as_ptr());
-        AppendMenuW(file, MF_STRING, ID_SAVE_AS, wide("Save As...\tCtrl+Shift+S").as_ptr());
-        AppendMenuW(file, MF_STRING, ID_CLOSE_TAB, wide("Close Tab\tCtrl+W").as_ptr());
+        AppendMenuW(
+            file,
+            MF_STRING,
+            ID_SAVE_AS,
+            wide("Save As...\tCtrl+Shift+S").as_ptr(),
+        );
+        AppendMenuW(
+            file,
+            MF_STRING,
+            ID_CLOSE_TAB,
+            wide("Close Tab\tCtrl+W").as_ptr(),
+        );
         AppendMenuW(file, MF_STRING, ID_QUIT, wide("Quit\tAlt+F4").as_ptr());
         AppendMenuW(menu, MF_STRING, file as usize, wide("File").as_ptr());
 
         let tab_menu = CreateMenu();
-        AppendMenuW(tab_menu, MF_STRING, ID_NEXT_TAB, wide("Next Tab\tCtrl+Tab").as_ptr());
-        AppendMenuW(tab_menu, MF_STRING, ID_PREV_TAB, wide("Previous Tab\tCtrl+Shift+Tab").as_ptr());
+        AppendMenuW(
+            tab_menu,
+            MF_STRING,
+            ID_NEXT_TAB,
+            wide("Next Tab\tCtrl+Tab").as_ptr(),
+        );
+        AppendMenuW(
+            tab_menu,
+            MF_STRING,
+            ID_PREV_TAB,
+            wide("Previous Tab\tCtrl+Shift+Tab").as_ptr(),
+        );
         for number in 1..=10 {
             let label = if number == 10 {
                 format!("Tab {number}\tCtrl+0")
             } else {
                 format!("Tab {number}\tCtrl+{number}")
             };
-            AppendMenuW(tab_menu, MF_STRING, ID_TAB_FIRST + number - 1, wide(&label).as_ptr());
+            AppendMenuW(
+                tab_menu,
+                MF_STRING,
+                ID_TAB_FIRST + number - 1,
+                wide(&label).as_ptr(),
+            );
         }
         AppendMenuW(menu, MF_STRING, tab_menu as usize, wide("Tab").as_ptr());
 
@@ -606,27 +779,31 @@ fn build_menu() -> HMENU {
 }
 
 fn accelerator_table() -> HACCEL {
+    let ctrl = (FCONTROL | FVIRTKEY) as u8;
+    let ctrl_shift = (FCONTROL | FSHIFT | FVIRTKEY) as u8;
     let entries = [
-        (b'T' as u16, ID_NEW_TAB),
-        (b'O' as u16, ID_OPEN),
-        (b'S' as u16, ID_SAVE),
-        (b'W' as u16, ID_CLOSE_TAB),
-        (b'\t' as u16, ID_NEXT_TAB),
-        (b'0' as u16, ID_TAB_FIRST + 9),
-        (b'1' as u16, ID_TAB_FIRST),
-        (b'2' as u16, ID_TAB_FIRST + 1),
-        (b'3' as u16, ID_TAB_FIRST + 2),
-        (b'4' as u16, ID_TAB_FIRST + 3),
-        (b'5' as u16, ID_TAB_FIRST + 4),
-        (b'6' as u16, ID_TAB_FIRST + 5),
-        (b'7' as u16, ID_TAB_FIRST + 6),
-        (b'8' as u16, ID_TAB_FIRST + 7),
-        (b'9' as u16, ID_TAB_FIRST + 8),
+        (ctrl, b'T' as u16, ID_NEW_TAB),
+        (ctrl, b'O' as u16, ID_OPEN),
+        (ctrl, b'S' as u16, ID_SAVE),
+        (ctrl_shift, b'S' as u16, ID_SAVE_AS),
+        (ctrl, b'W' as u16, ID_CLOSE_TAB),
+        (ctrl, b'\t' as u16, ID_NEXT_TAB),
+        (ctrl_shift, b'\t' as u16, ID_PREV_TAB),
+        (ctrl, b'0' as u16, ID_TAB_FIRST + 9),
+        (ctrl, b'1' as u16, ID_TAB_FIRST),
+        (ctrl, b'2' as u16, ID_TAB_FIRST + 1),
+        (ctrl, b'3' as u16, ID_TAB_FIRST + 2),
+        (ctrl, b'4' as u16, ID_TAB_FIRST + 3),
+        (ctrl, b'5' as u16, ID_TAB_FIRST + 4),
+        (ctrl, b'6' as u16, ID_TAB_FIRST + 5),
+        (ctrl, b'7' as u16, ID_TAB_FIRST + 6),
+        (ctrl, b'8' as u16, ID_TAB_FIRST + 7),
+        (ctrl, b'9' as u16, ID_TAB_FIRST + 8),
     ];
     let accelerators: Vec<ACCEL> = entries
         .iter()
-        .map(|&(key, command)| ACCEL {
-            fVirt: (FCONTROL | FVIRTKEY) as u8,
+        .map(|&(f_virt, key, command)| ACCEL {
+            fVirt: f_virt,
             key,
             cmd: command as u16,
         })
@@ -709,6 +886,7 @@ fn main() {
             instance,
             ptr::null(),
         );
+        SendMessageW(editor, EM_SETLIMITTEXT, 0, 0);
 
         let app = App {
             window,
@@ -716,6 +894,9 @@ fn main() {
             editor,
             workspace: pp_workspace_create(),
             state: ShellState::unavailable(),
+            rendered_labels: Vec::new(),
+            rendered_selected: None,
+            rendered_title: String::new(),
             theme: load_theme(),
             editor_brush: ptr::null_mut(),
             editor_background: rgb(255, 255, 255),
@@ -742,8 +923,13 @@ fn main() {
             }
         }
 
+        if !accelerators.is_null() {
+            DestroyAcceleratorTable(accelerators);
+        }
+
         APP.with(|cell| {
             if let Some(app) = cell.borrow_mut().take() {
+                pp_workspace_flush_autosave(app.workspace);
                 pp_workspace_free(app.workspace);
                 if !app.editor_brush.is_null() {
                     DeleteObject(app.editor_brush);
