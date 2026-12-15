@@ -99,12 +99,13 @@ Swift tests cover theme behavior and decoding of the core state snapshot
 ## Packaging and Release
 
 Releases are published by `.github/workflows/release.yml`: push a `v*` tag and
-the workflow runs both test suites, builds a universal app, and attaches
-`PlainPad-v<VERSION>-macos-universal.zip` to a GitHub release.
+the workflow runs tests on macOS and Windows, builds a universal macOS `.app`
+and a 64-bit Windows `.exe`, and attaches both `PlainPad-v<VERSION>-macos-universal.zip`
+and `PlainPad-v<VERSION>-windows-x86_64.zip` (with `.sha256` checksums) to a GitHub release.
 
 ```bash
-git tag -a v0.2.0 -m "PlainPad v0.2.0"
-git push origin v0.2.0
+git tag -a v0.3.0 -m "PlainPad v0.3.0"
+git push origin v0.3.0
 ```
 
 To package locally instead:

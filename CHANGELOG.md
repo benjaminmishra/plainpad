@@ -1,12 +1,29 @@
 # Changelog
 
-## Unreleased
+## v0.3.0 - Windows & Performance
 
 ### What's New
-- **Shared Rust core**: tabs, selection, autosave, limits and errors moved from Swift into `core/src/document.rs`, with the full test suite ported to Rust. The macOS app is now a thin SwiftUI shell over the core.
-- **Windows shell**: a native Win32 app in `shells/windows/` (Rust + `windows-sys`) using the same core: tabs, editor, menus, open/save dialogs, autosave, themes and quit prompts. Compile-checked with `make windows`.
-- **One shell interface**: both shells call the same C ABI and decode the same JSON state; dirty-marker labels are formatted by the core.
-- **Platform config dirs**: notes live under the platform's config directory (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` elsewhere).
+- **Windows support**: PlainPad now ships a native Win32 app (`shells/windows/`, Rust + `windows-sys`) with tabs, menus, keyboard shortcuts, open/save dialogs, autosave, light/dark/system themes, and unsaved-change prompts.
+- **Shared Rust core**: tabs, selection, autosave, limits, and errors live once in `core/src/document.rs`, shared by both the macOS SwiftUI shell and the Windows Win32 shell through a single C ABI (`core/src/ffi.rs`).
+- **Faster, zero-jank typing**: debounced atomic autosave removes blocking disk `fsync` from keystrokes, flushing automatically after a short pause, on tab switch, on app blur, and on close/quit.
+- **Leaner FFI & UI updates**: document text is no longer round-tripped through JSON on every keystroke (`pp_workspace_selected_text` zero-copy slice), SwiftUI isolates the editor from chrome re-renders, Win32 updates tabs differentially, and Windows theme detection reads the registry directly without spawning a subprocess.
+- **Bug fixes & polish**: closing an earlier tab keeps the active tab selected, closing a clean background tab no longer hijacks focus, `Ctrl+Shift+S` / `Ctrl+Shift+Tab` accelerators work on Windows, and `File > Quit` on Windows prompts before discarding unsaved tabs.
+- **Platform config dirs**: notes live in `~/Library/Application Support/PlainPad` on macOS, `%APPDATA%\PlainPad` on Windows, and `$XDG_CONFIG_HOME/PlainPad` elsewhere.
+
+### Installation
+
+**macOS (Universal — Apple Silicon & Intel):**
+Download `PlainPad-v0.3.0-macos-universal.zip` from the releases page, or install with Homebrew:
+
+```sh
+brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
+brew install --cask plainpad
+```
+
+The macOS app is ad-hoc signed and not notarized. On first launch, right-click the app and choose **Open**, or run `xattr -cr /Applications/PlainPad.app`.
+
+**Windows (64-bit):**
+Download `PlainPad-v0.3.0-windows-x86_64.zip` from the releases page, extract `PlainPad.exe`, and run it. Because the binary is unsigned, Windows SmartScreen may ask you to click **More info → Run anyway** on first launch.
 
 ## v0.2.0 - Tabs
 

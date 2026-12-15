@@ -14,11 +14,11 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <title>PlainPad — A tiny plaintext notes app for macOS</title>
-  <meta name="description" content="PlainPad is a minimal, open-source macOS plaintext notes app with a native SwiftUI interface and a Rust core. Tabs, autosave, light/dark themes, no cloud." />
+  <title>PlainPad — A tiny plaintext notes app for macOS &amp; Windows</title>
+  <meta name="description" content="PlainPad is a minimal, open-source plaintext notes app for macOS and Windows with native SwiftUI and Win32 interfaces over a shared Rust core. Tabs, autosave, light/dark themes, no cloud." />
   <link rel="icon" href="icon.png" />
-  <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS" />
-  <meta property="og:description" content="Minimal, open-source macOS notes app. Native SwiftUI + Rust. Tabs, autosave, themes, no cloud." />
+  <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS &amp; Windows" />
+  <meta property="og:description" content="Minimal, open-source notes app for macOS &amp; Windows. Native SwiftUI &amp; Win32 + shared Rust core. Tabs, autosave, themes, no cloud." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="icon.png" />
   <style>
@@ -56,7 +56,7 @@
     body {
       margin: 0;
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
       font-size: 17px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
@@ -101,7 +101,7 @@
     :root[data-theme="dark"] .icon-moon, :root:not([data-theme="dark"]) .icon-sun { display: none; }
 
     main { padding: 36px 0 64px; }
-    .hero { text-align: center; max-width: 620px; margin: 0 auto; }
+    .hero { text-align: center; max-width: 660px; margin: 0 auto; }
     .hero img.app-icon { width: 104px; height: 104px; border-radius: 24px; box-shadow: 3px 3px 0 var(--shadow); margin-bottom: 24px; transform: rotate(-1.5deg); }
     h1 {
       font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
@@ -113,7 +113,7 @@
       text-decoration: underline wavy var(--accent) 2px;
       text-underline-offset: 10px;
     }
-    .tagline { font-size: clamp(17px, 2.3vw, 20px); color: var(--muted); margin: 14px auto 32px; max-width: 520px; }
+    .tagline { font-size: clamp(17px, 2.3vw, 20px); color: var(--muted); margin: 14px auto 32px; max-width: 560px; }
     .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
     .btn {
       display: inline-flex; align-items: center; gap: 9px;
@@ -126,6 +126,7 @@
     }
     .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow); }
     .btn-primary { background: var(--sticky); color: #2b2a26; transform: rotate(-.6deg); }
+    :root[data-theme="dark"] .btn-primary { color: var(--ink); }
     .btn-primary:hover { transform: rotate(-.6deg) translate(-1px, -1px); }
     .btn-secondary { background: var(--card); color: var(--ink); }
     .btn svg { width: 16px; height: 16px; }
@@ -159,11 +160,12 @@
       width: 28px; height: 28px; padding: 0;
       border: none; border-radius: 4px; background: transparent; color: #5c5636; cursor: pointer;
     }
+    :root[data-theme="dark"] .copy-btn { color: var(--muted); }
     .copy-btn:hover { background: rgba(0,0,0,.08); }
     .copy-btn svg { width: 15px; height: 15px; }
     .copy-btn .check { display: none; }
     .copy-btn.copied .copy { display: none; }
-    .copy-btn.copied .check { display: block; color: #2f6fd6; }
+    .copy-btn.copied .check { display: block; color: var(--accent); }
 
     .features { margin-top: 84px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .feature {
@@ -186,6 +188,7 @@
       font-size: 13.5px; color: var(--muted); text-align: center;
       background: var(--card);
     }
+    .note p { margin: 6px 0; }
     .note code { font-size: 12px; background: var(--tape); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
 
     .release-notes { margin-top: 84px; }
@@ -199,10 +202,15 @@
       box-shadow: 2px 2px 0 var(--shadow);
       transform: rotate(-.3deg);
     }
+    .release + .release {
+      margin-top: 18px;
+      transform: rotate(.3deg);
+    }
     .release h3 { margin: 0 0 10px; font-size: 16px; }
     .release h3 span { color: var(--muted); font-weight: 500; }
     .release ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14.5px; }
     .release li { margin: 4px 0; }
+    .release code { font-size: 12.5px; }
     .release-links { margin-top: 12px; font-size: 14px; }
     .release-links a { color: var(--muted); text-decoration: none; border-bottom: 1px dashed var(--muted); }
     .release-links a:hover { color: var(--ink); }
@@ -237,6 +245,7 @@
       </a>
       <nav class="nav" aria-label="Main">
         <a class="hide-sm" href="#features">Features</a>
+        <a class="hide-sm" href="#release-notes">Release notes</a>
         <a href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">GitHub</a>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
@@ -250,24 +259,28 @@
         <img class="app-icon" src="icon.png" alt="PlainPad app icon" />
         <h1>PlainPad</h1>
         <p class="tagline">
-          A tiny, native macOS notes app for plain text. Up to ten tabs,
-          autosave, and themes. SwiftUI on the outside, Rust on the inside,
-          and nothing in the cloud.
+          A tiny, native notes app for plain text on macOS and Windows.
+          Up to ten tabs, fast autosave, and themes. SwiftUI &amp; Win32 on the
+          outside, a shared Rust core on the inside, and nothing in the cloud.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" id="download" href="https://github.com/benjaminmishra/plainpad/releases/latest">
+          <a class="btn btn-primary" id="download-macos" href="https://github.com/benjaminmishra/plainpad/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download for macOS
+          </a>
+          <a class="btn btn-secondary" id="download-windows" href="https://github.com/benjaminmishra/plainpad/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download for Windows
           </a>
           <a class="btn btn-secondary" href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
             View on GitHub
           </a>
         </div>
-        <p class="meta" id="meta">macOS 12+ · Free &amp; open source</p>
+        <p class="meta" id="meta">macOS 12+ &amp; Windows 10+ · Free &amp; open source</p>
 
         <div class="install">
-          <p class="install-title">or install with Homebrew</p>
+          <p class="install-title">or install on macOS with Homebrew</p>
           <div class="install-cmd">
             <code id="brew-cmd">brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
 brew install --cask plainpad</code>
@@ -285,29 +298,38 @@ brew install --cask plainpad</code>
           <p>No rich formatting, databases or sync engines. A note is a plain text file you can read with anything.</p>
         </div>
         <div class="feature">
-          <h2>Autosave</h2>
-          <p>Every keystroke is written to the current note. Close the window and your words are already on disk.</p>
+          <h2>Fast autosave</h2>
+          <p>Debounced atomic writes keep typing instant without blocking on disk I/O, flushing automatically on pause, tab switch, or quit.</p>
         </div>
         <div class="feature">
-          <h2>Native macOS</h2>
-          <p>A real SwiftUI app with tabs (up to 10 buffers), standard menus, open/save panels, and Finder integration. No Electron.</p>
+          <h2>Native macOS &amp; Windows</h2>
+          <p>Real SwiftUI on macOS and native Win32 on Windows with up to 10 tabs, standard menus, open/save dialogs, and keyboard shortcuts. No Electron.</p>
         </div>
         <div class="feature">
           <h2>Light &amp; dark</h2>
-          <p>Follow the system appearance or pin one from View &gt; Theme. The choice is remembered.</p>
+          <p>Follow the system appearance or pin Light or Dark from View &gt; Theme on either platform. Your choice is remembered.</p>
         </div>
         <div class="feature">
           <h2>Private by design</h2>
-          <p>Nothing leaves your Mac. Notes live in <code>~/Library/Application Support/PlainPad</code>.</p>
+          <p>Nothing leaves your machine. Notes live in <code>~/Library/Application Support/PlainPad</code> on macOS and <code>%APPDATA%\PlainPad</code> on Windows.</p>
         </div>
         <div class="feature">
-          <h2>Tiny core</h2>
-          <p>A Rust storage layer behind a small C ABI, wrapped by a SwiftUI document model with unit tests.</p>
+          <h2>Shared Rust core</h2>
+          <p>One tested Rust document model and storage engine behind a single C ABI powers both native desktop shells.</p>
         </div>
       </section>
 
       <section class="release-notes" id="release-notes">
         <h2>Release notes</h2>
+        <article class="release">
+          <h3>v0.3.0 <span>· Windows &amp; Performance</span></h3>
+          <ul>
+            <li><strong>Windows support</strong>: native 64-bit Win32 app (<code>PlainPad.exe</code>) with tabs, menus, shortcuts, themes, autosave, and quit protection.</li>
+            <li><strong>Shared Rust core</strong>: tabs, selection, autosave, and error handling live once in Rust behind a single C ABI used by both macOS and Windows.</li>
+            <li><strong>Faster typing</strong>: debounced atomic autosave, zero-copy buffer slices, isolated SwiftUI editor updates, and differential Win32 tab updates.</li>
+            <li><strong>Polish &amp; fixes</strong>: closing background tabs preserves active selection, native Windows registry dark-mode lookup, and full <code>Ctrl+Shift+S</code> / <code>Ctrl+Shift+Tab</code> shortcuts.</li>
+          </ul>
+        </article>
         <article class="release">
           <h3>v0.2.0 <span>· Tabs</span></h3>
           <ul>
@@ -322,10 +344,16 @@ brew install --cask plainpad</code>
         </p>
       </section>
 
-      <p class="note">
-        First launch blocked by macOS? PlainPad is ad-hoc signed, so right-click the app
-        and choose <strong>Open</strong>, or run <code>xattr -cr /Applications/PlainPad.app</code>.
-      </p>
+      <div class="note">
+        <p>
+          <strong>macOS:</strong> PlainPad is ad-hoc signed, so on first launch right-click the app
+          and choose <strong>Open</strong>, or run <code>xattr -cr /Applications/PlainPad.app</code>.
+        </p>
+        <p>
+          <strong>Windows:</strong> <code>PlainPad.exe</code> is unsigned, so if SmartScreen prompts on first launch,
+          choose <strong>More info → Run anyway</strong>.
+        </p>
+      </div>
     </main>
 
     <footer>
@@ -360,6 +388,20 @@ brew install --cask plainpad</code>
       sync();
     })();
 
+    // Highlight the visitor's platform download button as primary.
+    (function () {
+      var isWindows = /\bWindows\b|\bWin32\b|\bWin64\b/i.test(navigator.userAgent || navigator.platform || '');
+      if (!isWindows) return;
+      var macBtn = document.getElementById('download-macos');
+      var winBtn = document.getElementById('download-windows');
+      if (macBtn && winBtn) {
+        macBtn.classList.remove('btn-primary');
+        macBtn.classList.add('btn-secondary');
+        winBtn.classList.remove('btn-secondary');
+        winBtn.classList.add('btn-primary');
+      }
+    })();
+
     // Copy the Homebrew install command.
     (function () {
       var btn = document.getElementById('copy-brew');
@@ -388,20 +430,22 @@ brew install --cask plainpad</code>
       });
     })();
 
-    // Point the download button at the newest release asset when the repo exists.
+    // Point platform download buttons at the newest release assets.
     (function () {
-      var btn = document.getElementById('download');
+      var macBtn = document.getElementById('download-macos');
+      var winBtn = document.getElementById('download-windows');
       var meta = document.getElementById('meta');
       fetch('https://api.github.com/repos/benjaminmishra/plainpad/releases/latest')
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (release) {
-          var asset = (release.assets || []).filter(function (a) {
-            return /\.zip$/i.test(a.name);
-          })[0];
-          if (!asset) return;
-          btn.href = asset.browser_download_url;
+          var assets = release.assets || [];
+          var macAsset = assets.filter(function (a) { return /-macos-.*\.zip$/i.test(a.name); })[0]
+            || assets.filter(function (a) { return /\.zip$/i.test(a.name) && !/-windows-/i.test(a.name); })[0];
+          var winAsset = assets.filter(function (a) { return /-windows-.*\.zip$/i.test(a.name); })[0];
+          if (macBtn && macAsset) macBtn.href = macAsset.browser_download_url;
+          if (winBtn && winAsset) winBtn.href = winAsset.browser_download_url;
           if (release.tag_name) {
-            meta.textContent = release.tag_name + ' · macOS 12+ · Free & open source';
+            meta.textContent = release.tag_name + ' · macOS 12+ & Windows 10+ · Free & open source';
           }
         })
         .catch(function () { /* keep the releases page link */ });
