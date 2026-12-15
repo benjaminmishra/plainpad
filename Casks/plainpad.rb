@@ -1,7 +1,7 @@
 cask "plainpad" do
   version "0.1.0"
-  # The release ZIP is built by .github/workflows/release.yml. Replace this
-  # with the asset's SHA-256 after each release (make cask-checksum prints it).
+  # Replace with the SHA-256 of the published release asset after each release
+  # (shasum -a 256 on the downloaded ZIP).
   sha256 :no_check
 
   url "https://github.com/benjaminmishra/plainpad/releases/download/v#{version}/PlainPad-v#{version}-macos-universal.zip"

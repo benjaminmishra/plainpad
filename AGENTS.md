@@ -25,7 +25,6 @@ Do not guess build commands when the Makefile already exposes them.
 - `make test-app`
 - `make package`
 - `make package UNIVERSAL=1`
-- `make cask-checksum`
 - `make paths`
 - `make doctor`
 - `make clean`

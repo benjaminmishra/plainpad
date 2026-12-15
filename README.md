@@ -58,7 +58,8 @@ make open-app
 - `core/`: Rust note storage library and its tests
 - `assets/PlainPad.icns`: app icon
 - `docs/`: one-page website (deployed to Cloudflare)
-- `homebrew/Casks/plainpad.rb`: Homebrew cask for releases
+- `Casks/plainpad.rb`: Homebrew cask (tap hosted in this repo)
+- `.github/workflows/release.yml`: tag-triggered release build
 - `VERSION`: release version, single source of truth
 - `CHANGELOG.md`: release notes
 
@@ -83,13 +84,21 @@ the document model and theme behavior (`swift test` in `app/`).
 
 ## Packaging and Release
 
+Releases are published by `.github/workflows/release.yml`: push a `v*` tag and
+the workflow runs both test suites, builds a universal app, and attaches
+`PlainPad-v<VERSION>-macos-universal.zip` to a GitHub release.
+
 ```bash
-make package
+git tag -a v0.1.0 -m "PlainPad v0.1.0"
+git push origin v0.1.0
 ```
 
-This produces `dist/PlainPad-v0.1.0-macos-<arch>.zip` plus its `.sha256`
-checksum. Bump `VERSION`, update `CHANGELOG.md`, run `make package`, then upload
-the ZIP to the GitHub release for that version.
+To package locally instead:
+
+```bash
+make package        # native architecture
+make package UNIVERSAL=1   # arm64 + x86_64 (needs both Rust targets)
+```
 
 ## Homebrew
 

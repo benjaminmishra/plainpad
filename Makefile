@@ -74,9 +74,6 @@ package: bundle
 	cd $(DIST_DIR) && shasum -a 256 "$(ZIP_NAME)" > "$(ZIP_NAME).sha256"
 	@printf "\n%s\n" "$(CURDIR)/$(ZIP_PATH)"
 
-cask-checksum:
-	@shasum -a 256 "$(ZIP_PATH)" | cut -d' ' -f1
-
 paths:
 	@echo "root_dir=$(CURDIR)"
 	@echo "app_bundle=$(CURDIR)/$(APP_BUNDLE)"
