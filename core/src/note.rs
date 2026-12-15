@@ -7,16 +7,63 @@ use std::io;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const DEFAULT_NOTE_RELATIVE_PATH: &str = "Library/Application Support/PlainPad/default-note.txt";
+pub const DEFAULT_NOTE_RELATIVE_PATH: &str = "default-note.txt";
 
 pub fn default_note_path() -> io::Result<PathBuf> {
-    let home = env::var_os("HOME")
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "HOME is not set"))?;
-    Ok(PathBuf::from(home).join(DEFAULT_NOTE_RELATIVE_PATH))
+    let dir = default_note_dir().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::NotFound, "the user config directory is not set")
+    })?;
+    Ok(dir.join(DEFAULT_NOTE_RELATIVE_PATH))
 }
 
-pub fn load(path: &Path) -> io::Result<Vec<u8>> {
-    fs::read(path)
+/// PlainPad's configuration directory for this platform.
+pub fn default_note_dir() -> Option<PathBuf> {
+    config_base_dir().map(|base| base.join("PlainPad"))
+}
+
+#[cfg(target_os = "macos")]
+fn config_base_dir() -> Option<PathBuf> {
+    env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Application Support"))
+}
+
+#[cfg(target_os = "windows")]
+fn config_base_dir() -> Option<PathBuf> {
+    env::var_os("APPDATA").map(PathBuf::from)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn config_base_dir() -> Option<PathBuf> {
+    env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+}
+
+/// Error from [`load_text`]: either file I/O or contents that are not UTF-8.
+#[derive(Debug)]
+pub enum LoadError {
+    Io(io::Error),
+    NotUtf8,
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoadError::Io(err) => write!(formatter, "Could not read note: {err}"),
+            LoadError::NotUtf8 => write!(formatter, "The note is not valid UTF-8 text."),
+        }
+    }
+}
+
+/// Reads a UTF-8 note. Returns None when the file does not exist, so callers
+/// never confuse "missing" with "unreadable".
+pub fn load_text(path: &Path) -> Result<Option<String>, LoadError> {
+    match fs::read(path) {
+        Ok(bytes) => String::from_utf8(bytes)
+            .map(Some)
+            .map_err(|_| LoadError::NotUtf8),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(LoadError::Io(err)),
+    }
 }
 
 /// Writes through a sibling temporary file and an atomic rename, so a crash
@@ -89,7 +136,7 @@ mod tests {
     fn save_creates_parent_directories_and_load_round_trips() {
         let note = TempNote::new();
         save(note.path(), b"hello note").expect("save");
-        assert_eq!(load(note.path()).expect("load"), b"hello note");
+        assert_eq!(load_text(note.path()).expect("load"), Some("hello note".into()));
     }
 
     #[test]
@@ -97,13 +144,21 @@ mod tests {
         let note = TempNote::new();
         save(note.path(), b"longer content").expect("first save");
         save(note.path(), b"short").expect("second save");
-        assert_eq!(load(note.path()).expect("load"), b"short");
+        assert_eq!(load_text(note.path()).expect("load"), Some("short".into()));
     }
 
     #[test]
-    fn load_missing_file_is_an_error() {
+    fn load_missing_file_is_none() {
         let note = TempNote::new();
-        assert!(load(note.path()).is_err());
+        assert_eq!(load_text(note.path()).expect("missing"), None);
+    }
+
+    #[test]
+    fn load_rejects_non_utf8_content() {
+        let note = TempNote::new();
+        fs::create_dir_all(note.path().parent().unwrap()).unwrap();
+        fs::write(note.path(), [0xff, 0xfe]).unwrap();
+        assert!(matches!(load_text(note.path()), Err(LoadError::NotUtf8)));
     }
 
     #[test]
@@ -114,11 +169,11 @@ mod tests {
     }
 
     #[test]
-    fn default_note_path_lives_under_home() {
-        if env::var_os("HOME").is_none() {
+    fn default_note_path_is_in_the_plainpad_config_dir() {
+        let Some(dir) = default_note_dir() else {
             return;
-        }
+        };
         let path = default_note_path().expect("default path");
-        assert!(path.ends_with(DEFAULT_NOTE_RELATIVE_PATH));
+        assert_eq!(path, dir.join(DEFAULT_NOTE_RELATIVE_PATH));
     }
 }

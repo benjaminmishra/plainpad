@@ -2,8 +2,9 @@
 
 ## Purpose
 
-This repository builds and packages `PlainPad`, a minimal macOS plaintext note
-app: SwiftUI interface in `app/`, Rust note storage in `core/`.
+This repository builds and packages `PlainPad`, a minimal plaintext note app:
+a shared Rust core in `core/`, a SwiftUI shell in `app/` (macOS) and a Win32
+shell in `windows/` (Windows).
 
 ## Preferred Interface
 
@@ -23,6 +24,7 @@ Do not guess build commands when the Makefile already exposes them.
 - `make test`
 - `make test-core`
 - `make test-app`
+- `make windows`
 - `make package`
 - `make package UNIVERSAL=1`
 - `make paths`
@@ -36,6 +38,8 @@ Do not guess build commands when the Makefile already exposes them.
 - `VERSION` is the single source of truth for the release version.
 - Swift tests need Xcode's XCTest; the Makefile selects Xcode automatically
   when `/Applications/Xcode.app` exists.
+- `make windows` only compile-checks the Win32 shell; linking an `.exe` needs a
+  Windows host or toolchain.
 
 ## Important Paths
 
@@ -43,16 +47,18 @@ Do not guess build commands when the Makefile already exposes them.
 - ZIP package: `dist/PlainPad-v<VERSION>-macos-<ARCH>.zip`
 - Homebrew cask: `Casks/plainpad.rb`
 - Release workflow: `.github/workflows/release.yml` (runs on `v*` tags)
-- Default note file: `~/Library/Application Support/PlainPad/default-note.txt`
+- Default note file (macOS): `~/Library/Application Support/PlainPad/default-note.txt`
+- Default note file (Windows): `%APPDATA%\PlainPad\default-note.txt`
 
 ## Architecture Rules
 
 - `core/src/note.rs` is the only place that knows note paths and file I/O.
+- `core/src/document.rs` owns tabs, selection, autosave, limits and errors.
+  Shells must not reimplement that logic.
 - The C ABI is declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`;
-  `core/src/lib.rs` implements it. Change both together.
-- Swift code talks to the core through `NoteStorage`; `NoteTab` must not
-  import the C module directly.
-- `Workspace` owns the tab list (at most `Workspace.maxTabs`), selection and
-  theme; `NoteTab` is one buffer backed by one file.
-- Add tests for behavior changes: `core/src/note.rs` for storage,
-  `app/Tests/PlainPadTests/` for the document model.
+  `core/src/ffi.rs` implements it. Change both together.
+- The `ffi` feature (on by default) is only for non-Rust shells; the Windows
+  shell depends on the core with `default-features = false`.
+- Add tests for behavior changes: `core/src/note.rs` and
+  `core/src/document.rs` for core behavior, `app/Tests/PlainPadTests/` for the
+  Swift shell.

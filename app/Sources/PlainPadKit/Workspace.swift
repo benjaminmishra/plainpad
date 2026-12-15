@@ -1,163 +1,169 @@
+import AppKit
+import CPlainPadCore
 import Combine
 import Foundation
 
-/// Owns the set of open tabs, which one is selected, the app-wide theme and
-/// all note persistence. At most `maxTabs` buffers are open at a time, and
-/// there is always at least one tab.
+public struct TabInfo: Decodable, Identifiable, Equatable {
+    public let id: UInt64
+    public let title: String
+    public let dirty: Bool
+    public let path: String?
+
+    public init(id: UInt64, title: String, dirty: Bool, path: String?) {
+        self.id = id
+        self.title = title
+        self.dirty = dirty
+        self.path = path
+    }
+
+    public var url: URL? {
+        path.map { URL(fileURLWithPath: $0) }
+    }
+}
+
+/// Mirror of the JSON snapshot documented in plainpad_core.h.
+public struct WorkspaceState: Decodable, Equatable {
+    public let tabs: [TabInfo]
+    public let selected: Int
+    public let text: String
+    public let error: String?
+    public let canAddTab: Bool
+    public let maxTabs: Int
+
+    public init(tabs: [TabInfo], selected: Int, text: String, error: String?, canAddTab: Bool, maxTabs: Int) {
+        self.tabs = tabs
+        self.selected = selected
+        self.text = text
+        self.error = error
+        self.canAddTab = canAddTab
+        self.maxTabs = maxTabs
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case tabs, selected, text, error
+        case canAddTab = "can_add_tab"
+        case maxTabs = "max_tabs"
+    }
+
+    public static let unavailable = WorkspaceState(
+        tabs: [],
+        selected: 0,
+        text: "",
+        error: "The document core is unavailable.",
+        canAddTab: false,
+        maxTabs: 0
+    )
+}
+
+/// Thin Swift shell over the Rust document model: every action is forwarded to
+/// the core and the returned state is published for SwiftUI.
 @MainActor
 public final class Workspace: ObservableObject {
-    public static let maxTabs = 10
     public static let themePreferenceKey = "theme_preference"
 
-    @Published public private(set) var tabs: [NoteTab] = []
-    @Published public private(set) var selectedTabID: NoteTab.ID?
-    @Published public private(set) var errorMessage: String?
+    @Published public private(set) var state: WorkspaceState
     @Published public var theme: ThemeMode {
         didSet {
             defaults.set(theme.rawValue, forKey: Self.themePreferenceKey)
         }
     }
 
-    private let storage: NoteStorage
+    private let handle: OpaquePointer
     private let defaults: UserDefaults
 
-    public init(storage: NoteStorage = RustNoteStorage(), defaults: UserDefaults = .standard) {
-        self.storage = storage
+    public init(defaults: UserDefaults = .standard) {
+        self.handle = pp_workspace_create()
         self.defaults = defaults
         self.theme = ThemeMode(storedValue: defaults.integer(forKey: Self.themePreferenceKey))
-        openDefaultNote()
+        self.state = Self.decode(pp_workspace_state(handle))
     }
 
-    public var selectedTab: NoteTab? {
-        tabs.first { $0.id == selectedTabID }
+    deinit {
+        pp_workspace_free(handle)
     }
 
-    public var canAddTab: Bool {
-        tabs.count < Self.maxTabs
+    public var selectedTab: TabInfo? {
+        state.tabs.indices.contains(state.selected) ? state.tabs[state.selected] : nil
     }
 
-    @discardableResult
-    public func newTab() -> NoteTab? {
-        guard canAddTab else {
-            errorMessage = Self.limitMessage
-            return nil
-        }
-        let tab = NoteTab()
-        append(tab)
-        return tab
+    public func newTab() {
+        _ = pp_workspace_new_tab(handle)
+        refresh()
     }
 
-    /// Opens a file in a new tab, or selects its tab when already open.
-    @discardableResult
-    public func open(_ url: URL) -> NoteTab? {
-        if let existing = tabs.first(where: { $0.url == url }) {
-            select(existing)
-            return existing
-        }
-        guard canAddTab else {
-            errorMessage = Self.limitMessage
-            return nil
-        }
-        do {
-            let tab = NoteTab(text: try storage.load(url), url: url)
-            append(tab)
-            return tab
-        } catch {
-            errorMessage = error.localizedDescription
-            return nil
-        }
+    public func open(_ url: URL) {
+        let path = Array(url.path.utf8)
+        path.withUnsafeBufferPointer { _ = pp_workspace_open(handle, $0.baseAddress, $0.count) }
+        refresh()
     }
 
-    public func close(_ tab: NoteTab) {
-        guard let index = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
-        let wasSelected = selectedTabID == tab.id
-        tabs.remove(at: index)
-
-        if tabs.isEmpty {
-            replaceTabs(with: NoteTab())
-        } else if wasSelected {
-            selectedTabID = tabs[min(index, tabs.count - 1)].id
-        }
+    public func close(_ index: Int) {
+        pp_workspace_close(handle, index)
+        refresh()
     }
 
-    public func select(_ tab: NoteTab) {
-        guard tabs.contains(where: { $0.id == tab.id }) else { return }
-        selectedTabID = tab.id
+    public func select(_ index: Int) {
+        pp_workspace_select(handle, index)
+        refresh()
     }
 
-    /// Selects the tab shown as `number`, counting from 1 like the menu.
     public func selectTab(number: Int) {
-        guard number >= 1, tabs.indices.contains(number - 1) else { return }
-        selectedTabID = tabs[number - 1].id
+        pp_workspace_select_number(handle, number)
+        refresh()
     }
 
     public func selectNextTab() {
-        guard let current = tabs.firstIndex(where: { $0.id == selectedTabID }) else { return }
-        selectedTabID = tabs[(current + 1) % tabs.count].id
+        pp_workspace_select_next(handle)
+        refresh()
     }
 
     public func selectPreviousTab() {
-        guard let current = tabs.firstIndex(where: { $0.id == selectedTabID }) else { return }
-        selectedTabID = tabs[(current - 1 + tabs.count) % tabs.count].id
+        pp_workspace_select_previous(handle)
+        refresh()
     }
 
-    /// Saves a tab to its current file. Untitled tabs are left alone until
-    /// they are saved somewhere.
-    public func save(_ tab: NoteTab) {
-        guard let url = tab.url else { return }
-        save(tab, to: url)
+    public func edit(_ text: String) {
+        let bytes = Array(text.utf8)
+        bytes.withUnsafeBufferPointer { _ = pp_workspace_edit_selected(handle, $0.baseAddress, $0.count) }
+        refresh()
     }
 
-    public func save(_ tab: NoteTab, to url: URL) {
-        if let other = tabs.first(where: { $0.id != tab.id && $0.url == url }) {
-            errorMessage = "\(url.lastPathComponent) is already open in tab “\(other.displayName)”."
-            return
-        }
-        do {
-            try storage.save(tab.text, to: url)
-            tab.url = url
-            tab.markSaved()
-            errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    public func saveSelected() {
+        _ = pp_workspace_save_selected(handle)
+        refresh()
     }
 
-    public func autosaveSelectedTab() {
-        guard let tab = selectedTab else { return }
-        save(tab)
+    public func saveSelected(as url: URL) {
+        let path = Array(url.path.utf8)
+        path.withUnsafeBufferPointer { _ = pp_workspace_save_selected_as(handle, $0.baseAddress, $0.count) }
+        refresh()
     }
 
     public func clearError() {
-        errorMessage = nil
+        pp_workspace_clear_error(handle)
+        refresh()
     }
 
-    private static var limitMessage: String {
-        "You can have at most \(maxTabs) tabs open. Close one first."
+    public func applyThemeToApplication() {
+        guard let app = NSApp else { return }
+        app.appearance = theme.appearance
     }
 
-    private func append(_ tab: NoteTab) {
-        tabs.append(tab)
-        selectedTabID = tab.id
+    private func refresh() {
+        state = Self.decode(pp_workspace_state(handle))
     }
 
-    private func replaceTabs(with tab: NoteTab) {
-        tabs = [tab]
-        selectedTabID = tab.id
-    }
-
-    private func openDefaultNote() {
-        guard let url = storage.defaultNoteURL() else {
-            replaceTabs(with: NoteTab())
-            return
+    private static func decode(_ buffer: PpBuffer) -> WorkspaceState {
+        defer {
+            if buffer.ok {
+                pp_free(buffer.ptr, buffer.len)
+            }
         }
-        do {
-            let text = try storage.loadIfExists(url) ?? ""
-            replaceTabs(with: NoteTab(text: text, url: url))
-        } catch {
-            // Never autosave over a file we could not read; detach the URL.
-            errorMessage = error.localizedDescription
-            replaceTabs(with: NoteTab())
+        guard buffer.ok, let ptr = buffer.ptr,
+              let state = try? JSONDecoder().decode(WorkspaceState.self, from: Data(bytes: ptr, count: buffer.len))
+        else {
+            return .unavailable
         }
+        return state
     }
 }

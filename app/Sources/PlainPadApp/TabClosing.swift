@@ -10,14 +10,16 @@ enum CloseChoice {
 
 /// Closes a tab, asking first when the buffer would be lost.
 @MainActor
-func requestClose(_ tab: NoteTab, in workspace: Workspace) {
-    guard tab.hasUnsavedChanges else {
-        workspace.close(tab)
+func requestClose(_ index: Int, in workspace: Workspace) {
+    workspace.select(index)
+    guard let tab = workspace.selectedTab else { return }
+    guard tab.dirty else {
+        workspace.close(index)
         return
     }
     switch promptToSave(tab, in: workspace) {
     case .saved, .discarded:
-        workspace.close(tab)
+        workspace.close(index)
     case .cancelled:
         return
     }
@@ -26,8 +28,9 @@ func requestClose(_ tab: NoteTab, in workspace: Workspace) {
 /// True when it is safe to quit: every unsaved tab was saved or discarded.
 @MainActor
 func confirmQuit(workspace: Workspace) -> Bool {
-    for tab in workspace.tabs where tab.hasUnsavedChanges {
-        if promptToSave(tab, in: workspace) == .cancelled {
+    for index in workspace.state.tabs.indices where workspace.state.tabs[index].dirty {
+        workspace.select(index)
+        if promptToSave(workspace.state.tabs[index], in: workspace) == .cancelled {
             return false
         }
     }
@@ -36,9 +39,9 @@ func confirmQuit(workspace: Workspace) -> Bool {
 
 @MainActor
 @discardableResult
-func promptToSave(_ tab: NoteTab, in workspace: Workspace) -> CloseChoice {
+func promptToSave(_ tab: TabInfo, in workspace: Workspace) -> CloseChoice {
     let alert = NSAlert()
-    alert.messageText = "Save changes to “\(tab.displayName)”?"
+    alert.messageText = "Save changes to “\(tab.title)”?"
     alert.informativeText = "Your changes will be lost if you don’t save them."
     alert.addButton(withTitle: "Save…")
     alert.addButton(withTitle: "Don’t Save")
@@ -46,15 +49,13 @@ func promptToSave(_ tab: NoteTab, in workspace: Workspace) -> CloseChoice {
 
     switch alert.runModal() {
     case .alertFirstButtonReturn:
-        let url: URL?
-        if let existing = tab.url {
-            url = existing
+        if tab.url != nil {
+            workspace.saveSelected()
         } else {
-            url = savePanelURL(suggestedName: "\(tab.displayName).txt")
+            guard let url = savePanelURL(suggestedName: "\(tab.title).txt") else { return .cancelled }
+            workspace.saveSelected(as: url)
         }
-        guard let url else { return .cancelled }
-        workspace.save(tab, to: url)
-        return workspace.errorMessage == nil ? .saved : .cancelled
+        return workspace.state.error == nil ? .saved : .cancelled
     case .alertSecondButtonReturn:
         return .discarded
     default:

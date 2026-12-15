@@ -27,7 +27,7 @@ ifneq ($(wildcard $(XCODE_DEVELOPER_DIR)),)
 export DEVELOPER_DIR ?= $(XCODE_DEVELOPER_DIR)
 endif
 
-.PHONY: all core app bundle run open-app test test-core test-app package paths version doctor clean
+.PHONY: all core app bundle run open-app test test-core test-app windows package paths version doctor clean
 
 all: bundle
 
@@ -71,6 +71,11 @@ test-core:
 
 test-app: core
 	cd $(APP_DIR) && swift test
+
+# Compiles the Win32 shell for Windows; linking an .exe needs a Windows host
+# or toolchain, so this checks the code only.
+windows:
+	cd windows && PATH="$$HOME/.cargo/bin:$$PATH" cargo check --target x86_64-pc-windows-msvc
 
 package: bundle
 	@echo "Packaging $(ZIP_NAME)..."

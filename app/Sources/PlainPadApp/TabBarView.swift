@@ -2,7 +2,7 @@ import PlainPadKit
 import SwiftUI
 
 /// Horizontal strip of open buffers with a close button per tab and a
-/// new-tab button that disables at the 10-tab limit.
+/// new-tab button that disables at the core's tab limit.
 struct TabBarView: View {
     @ObservedObject var workspace: Workspace
 
@@ -10,12 +10,12 @@ struct TabBarView: View {
         HStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    ForEach(workspace.tabs) { tab in
+                    ForEach(Array(workspace.state.tabs.enumerated()), id: \.element.id) { index, tab in
                         TabItemView(
                             tab: tab,
-                            isSelected: tab.id == workspace.selectedTabID,
-                            select: { workspace.select(tab) },
-                            close: { requestClose(tab, in: workspace) }
+                            isSelected: index == workspace.state.selected,
+                            select: { workspace.select(index) },
+                            close: { requestClose(index, in: workspace) }
                         )
                     }
                 }
@@ -29,7 +29,7 @@ struct TabBarView: View {
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.borderless)
-            .disabled(!workspace.canAddTab)
+            .disabled(!workspace.state.canAddTab)
             .help("New Tab")
             .padding(.horizontal, 8)
         }
@@ -39,14 +39,14 @@ struct TabBarView: View {
 }
 
 private struct TabItemView: View {
-    @ObservedObject var tab: NoteTab
+    let tab: TabInfo
     let isSelected: Bool
     let select: () -> Void
     let close: () -> Void
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(tab.displayName)
+            Text(tab.title)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
 

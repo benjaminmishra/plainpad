@@ -16,19 +16,36 @@ typedef struct {
     bool ok;
 } PpBuffer;
 
-// Absolute path of the autosaved note, or ok == false when HOME is unset.
-PpBuffer pp_default_note_path(void);
+// Opaque handle to the shared document model (tabs, selection, storage).
+typedef struct PpWorkspace PpWorkspace;
 
-// Reads a file into a new buffer. ok == false when the file cannot be read.
-PpBuffer pp_load_note(const unsigned char *path_ptr, size_t path_len);
+PpWorkspace *pp_workspace_create(void);
+void pp_workspace_free(PpWorkspace *workspace);
 
-// Writes text to path, creating parent directories. Returns false on failure.
-bool pp_save_note(const unsigned char *path_ptr,
-                  size_t path_len,
-                  const unsigned char *text_ptr,
-                  size_t text_len);
+// JSON snapshot of the UI state:
+// {
+//   "tabs": [{"id": 1, "title": "note.txt", "dirty": false, "path": "/..." | null}],
+//   "selected": 0,
+//   "text": "selected tab text",
+//   "error": "message" | null,
+//   "can_add_tab": true,
+//   "max_tabs": 10
+// }
+PpBuffer pp_workspace_state(const PpWorkspace *workspace);
 
-// Frees a buffer previously returned by pp_default_note_path or pp_load_note.
+bool pp_workspace_new_tab(PpWorkspace *workspace);
+bool pp_workspace_open(PpWorkspace *workspace, const unsigned char *path_ptr, size_t path_len);
+void pp_workspace_close(PpWorkspace *workspace, size_t index);
+void pp_workspace_select(PpWorkspace *workspace, size_t index);
+void pp_workspace_select_number(PpWorkspace *workspace, size_t number);
+void pp_workspace_select_next(PpWorkspace *workspace);
+void pp_workspace_select_previous(PpWorkspace *workspace);
+bool pp_workspace_edit_selected(PpWorkspace *workspace, const unsigned char *text_ptr, size_t text_len);
+bool pp_workspace_save_selected(PpWorkspace *workspace);
+bool pp_workspace_save_selected_as(PpWorkspace *workspace, const unsigned char *path_ptr, size_t path_len);
+void pp_workspace_clear_error(PpWorkspace *workspace);
+
+// Frees a buffer previously returned through PpBuffer.
 void pp_free(unsigned char *ptr, size_t len);
 
 #ifdef __cplusplus

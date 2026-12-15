@@ -9,24 +9,29 @@ struct ContentView: View {
         VStack(spacing: 0) {
             TabBarView(workspace: workspace)
             Divider()
-            if let tab = workspace.selectedTab {
-                EditorView(tab: tab) {
-                    workspace.autosaveSelectedTab()
-                }
-            }
+            TextEditor(text: textBinding)
+                .font(.system(size: 15, design: .monospaced))
+                .background(WindowTitle(title: workspace.selectedTab?.title ?? "PlainPad"))
         }
         .modifier(AppliesTheme(theme: workspace.theme))
         .frame(minWidth: 560, minHeight: 380)
         .alert("Something Went Wrong", isPresented: errorPresented) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(workspace.errorMessage ?? "")
+            Text(workspace.state.error ?? "")
         }
+    }
+
+    private var textBinding: Binding<String> {
+        Binding(
+            get: { workspace.state.text },
+            set: { workspace.edit($0) }
+        )
     }
 
     private var errorPresented: Binding<Bool> {
         Binding(
-            get: { workspace.errorMessage != nil },
+            get: { workspace.state.error != nil },
             set: { if !$0 { workspace.clearError() } }
         )
     }
@@ -46,21 +51,5 @@ private struct AppliesTheme: ViewModifier {
     private func apply() {
         guard let app = NSApp else { return }
         app.appearance = theme.appearance
-    }
-}
-
-/// One buffer's editor. Observes its tab so external changes (open, save as)
-/// show up, and reports edits to the workspace, which owns persistence.
-private struct EditorView: View {
-    @ObservedObject var tab: NoteTab
-    let autosave: () -> Void
-
-    var body: some View {
-        TextEditor(text: $tab.text)
-            .font(.system(size: 15, design: .monospaced))
-            .onChange(of: tab.text) { _ in
-                autosave()
-            }
-            .background(WindowTitle(title: tab.displayName))
     }
 }

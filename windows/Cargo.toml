@@ -1,0 +1,22 @@
+[package]
+name = "plainpad-windows"
+version = "0.1.0"
+edition = "2021"
+description = "Native Win32 shell for PlainPad"
+
+[[bin]]
+name = "PlainPad"
+path = "src/main.rs"
+
+[dependencies]
+plainpad_core = { version = "0.1.0", path = "../core", default-features = false }
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_Controls",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

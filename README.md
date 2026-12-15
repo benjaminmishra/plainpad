@@ -1,14 +1,14 @@
 # PlainPad
 
-A minimal macOS plaintext notes app with a native **SwiftUI** interface and a **Rust** core.
+A minimal plaintext notes app with a shared **Rust** core and native shells per platform: **SwiftUI** on macOS and **Win32** on Windows.
 
 It is intentionally narrow in scope:
 
 - Plain text only
-- Native macOS window and menus
+- Native window and menus on each platform
 - Autosave for the current note
 - Light, Dark, and System theme support
-- Local packaging into a `.app` bundle and ZIP archive
+- Local packaging into a `.app` bundle and ZIP archive on macOS
 
 ## Features
 
@@ -21,7 +21,8 @@ It is intentionally narrow in scope:
 
 ## Requirements
 
-- macOS 12 or newer
+- macOS 12 or newer for the macOS app
+- Windows 10 or newer for the Windows shell
 - Swift 5.7+ (Xcode or Command Line Tools; XCTest needs Xcode)
 - Rust 1.70+ (`cargo`)
 
@@ -44,6 +45,7 @@ make open-app
 | `make test` | Run the Rust and Swift test suites |
 | `make test-core` | Run only the Rust tests |
 | `make test-app` | Run only the Swift tests |
+| `make windows` | Compile-check the Win32 shell for Windows |
 | `make package` | Build and zip the app into `dist/` with a SHA-256 checksum |
 | `make paths` | Print build artifact locations |
 | `make doctor` | Print local toolchain status |
@@ -51,12 +53,16 @@ make open-app
 
 ## Project Layout
 
-- `app/`: SwiftUI application and Swift package
+- `app/`: macOS SwiftUI shell and Swift package
   - `Sources/PlainPadApp/`: app entry point, views, menus, AppKit delegate
-  - `Sources/PlainPadKit/`: document model, theme, note storage protocol
+  - `Sources/PlainPadKit/`: FFI wrapper, theme
   - `Sources/CPlainPadCore/`: C module exposing the Rust ABI to Swift
   - `Tests/PlainPadTests/`: Swift unit tests
-- `core/`: Rust note storage library and its tests
+- `core/`: Rust core shared by every shell
+  - `src/document.rs`: tabs, selection, autosave, errors
+  - `src/note.rs`: note paths and file I/O
+  - `src/ffi.rs`: C ABI for the Swift shell (feature `ffi`, on by default)
+- `windows/`: Win32 shell in Rust, using the core directly
 - `assets/PlainPad.icns`: app icon
 - `docs/`: one-page website (deployed to Cloudflare)
 - `Casks/plainpad.rb`: Homebrew cask (tap hosted in this repo)
@@ -66,13 +72,17 @@ make open-app
 
 ## Architecture
 
-`core/src/note.rs` owns where notes live and how they are read/written.
-`core/src/lib.rs` exposes it through the C ABI declared in
-`app/Sources/CPlainPadCore/include/plainpad_core.h`; that header is the single
-contract between Rust and Swift. On the Swift side, `NoteStorage` is the
-persistence boundary: `RustNoteStorage` implements it for the real core, and
-tests substitute an in-memory fake, so `Workspace` is tested without a UI or
-a compiled Rust library.
+Every behavior lives once, in the Rust core:
+
+- `core/src/note.rs` owns where notes live (per-platform config directory)
+  and how they are read and written (atomic writes, strict UTF-8).
+- `core/src/document.rs` owns tabs, selection, autosave, the 10-tab limit and
+  error reporting.
+- Shells are thin. The macOS shell (`app/`) talks to the core through the C
+  ABI declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`; its
+  Swift wrapper decodes the JSON state snapshot. The Windows shell
+  (`windows/`) depends on the core crate directly and only wires Win32
+  controls to it.
 
 ## Testing
 
@@ -80,8 +90,10 @@ a compiled Rust library.
 make test
 ```
 
-Rust tests cover the file storage (`cargo test` in `core/`). Swift tests cover
-the document model and theme behavior (`swift test` in `app/`).
+Rust tests cover storage and the document model (`cargo test` in `core/`).
+Swift tests cover theme behavior and decoding of the core state snapshot
+(`swift test` in `app/`). The Win32 shell is compile-checked with
+`make windows`.
 
 ## Packaging and Release
 

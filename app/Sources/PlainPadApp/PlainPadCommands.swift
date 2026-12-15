@@ -33,7 +33,7 @@ struct PlainPadCommands: Commands {
 
         CommandMenu("Tab") {
             Button("Close Tab") {
-                if let tab = workspace.selectedTab { requestClose(tab, in: workspace) }
+                requestClose(workspace.state.selected, in: workspace)
             }
             .keyboardShortcut("w")
 
@@ -49,17 +49,18 @@ struct PlainPadCommands: Commands {
 
             Divider()
 
-            ForEach(1..<Workspace.maxTabs, id: \.self) { number in
-                Button("Tab \(number)") {
-                    workspace.selectTab(number: number)
+            ForEach(1...max(1, workspace.state.maxTabs), id: \.self) { number in
+                if let shortcut = Self.shortcut(for: number) {
+                    Button("Tab \(number)") {
+                        workspace.selectTab(number: number)
+                    }
+                    .keyboardShortcut(shortcut)
+                } else {
+                    Button("Tab \(number)") {
+                        workspace.selectTab(number: number)
+                    }
                 }
-                .keyboardShortcut(KeyEquivalent(Character("\(number)")))
             }
-
-            Button("Tab \(Workspace.maxTabs)") {
-                workspace.selectTab(number: Workspace.maxTabs)
-            }
-            .keyboardShortcut("0")
         }
 
         CommandGroup(after: .toolbar) {
@@ -79,6 +80,15 @@ struct PlainPadCommands: Commands {
         }
     }
 
+    /// Digit shortcuts: tabs 1-9 use their number, tab 10 uses 0.
+    private static func shortcut(for number: Int) -> KeyEquivalent? {
+        switch number {
+        case 1...9: return KeyEquivalent(Character("\(number)"))
+        case 10: return KeyEquivalent("0")
+        default: return nil
+        }
+    }
+
     private func openWithPanel() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
@@ -91,7 +101,7 @@ struct PlainPadCommands: Commands {
     private func save() {
         guard let tab = workspace.selectedTab else { return }
         if tab.url != nil {
-            workspace.save(tab)
+            workspace.saveSelected()
         } else {
             saveWithPanel()
         }
@@ -99,8 +109,8 @@ struct PlainPadCommands: Commands {
 
     private func saveWithPanel() {
         guard let tab = workspace.selectedTab,
-              let url = savePanelURL(suggestedName: tab.url == nil ? "Untitled.txt" : tab.displayName)
+              let url = savePanelURL(suggestedName: tab.url == nil ? "Untitled.txt" : tab.title)
         else { return }
-        workspace.save(tab, to: url)
+        workspace.saveSelected(as: url)
     }
 }

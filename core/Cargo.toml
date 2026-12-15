@@ -2,8 +2,15 @@
 name = "plainpad_core"
 version = "0.1.0"
 edition = "2021"
-description = "Note storage core for the PlainPad macOS app"
+description = "Note storage and document model for the PlainPad app"
 
 [lib]
 name = "plainpad_core"
-crate-type = ["staticlib"]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+serde_json = { version = "1", optional = true }
+
+[features]
+default = ["ffi"]
+ffi = ["dep:serde_json"]
