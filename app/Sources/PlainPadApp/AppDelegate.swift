@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet { deliverPendingFiles() }
     }
 
+    /// Asked before quitting; returns false to cancel.
+    var shouldTerminate: (() -> Bool)?
+
     private var pendingFiles: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -26,6 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let shouldTerminate else { return .terminateNow }
+        return shouldTerminate() ? .terminateNow : .terminateCancel
     }
 
     private func openFile(_ url: URL) {

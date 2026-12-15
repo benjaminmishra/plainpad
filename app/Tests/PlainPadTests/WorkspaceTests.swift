@@ -127,6 +127,17 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.selectedTab?.hasUnsavedChanges, true)
     }
 
+    func testSaveAsRefusesAFileOpenInAnotherTab() {
+        let storage = FakeNoteStorage(files: [defaultURL: "default"], defaultURL: defaultURL)
+        let workspace = makeWorkspace(storage: storage)
+        let second = workspace.newTab()!
+        second.text = "second"
+        workspace.save(second, to: defaultURL)
+        XCTAssertNil(second.url)
+        XCTAssertEqual(storage.files[defaultURL], "default")
+        XCTAssertNotNil(workspace.errorMessage)
+    }
+
     func testOpeningBeyondTheLimitFails() {
         let extra = URL(fileURLWithPath: "/tmp/plainpad/extra.txt")
         let storage = FakeNoteStorage(files: [defaultURL: "", extra: "extra"], defaultURL: defaultURL)

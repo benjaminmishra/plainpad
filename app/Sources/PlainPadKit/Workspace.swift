@@ -109,6 +109,10 @@ public final class Workspace: ObservableObject {
     }
 
     public func save(_ tab: NoteTab, to url: URL) {
+        if let other = tabs.first(where: { $0.id != tab.id && $0.url == url }) {
+            errorMessage = "\(url.lastPathComponent) is already open in tab “\(other.displayName)”."
+            return
+        }
         do {
             try storage.save(tab.text, to: url)
             tab.url = url

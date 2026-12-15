@@ -13,6 +13,9 @@ struct PlainPadApp: App {
                     appDelegate.onOpenFile = { url in
                         workspace.open(url)
                     }
+                    appDelegate.shouldTerminate = {
+                        confirmQuit(workspace: workspace)
+                    }
                 }
         }
         .commands {
