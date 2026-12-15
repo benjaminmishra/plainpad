@@ -12,10 +12,11 @@ It is intentionally narrow in scope:
 
 ## Features
 
-- Native editor with `New`, `Open`, `Save`, and `Save As...`
-- Autosaves the default note to `~/Library/Application Support/PlainPad/default-note.txt`
-- Opens files from Finder or the command line
-- Theme switching through `View > Theme > System|Light|Dark` (Cmd+0/1/2)
+- Up to 10 tabs at a time, each an independent text buffer
+- Native editor with `New Tab`, `Open`, `Save`, and `Save As...`
+- Autosaves each tab back to its file
+- Opens `.txt` and other plain-text files from the app, Finder, or the command line
+- Theme switching through `View > Theme > System|Light|Dark`
 - Build output as both a raw binary and a proper macOS `.app`
 
 ## Requirements

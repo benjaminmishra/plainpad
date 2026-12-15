@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### What's New
+- **Tabs**: up to 10 tabs open at once, each an independent text buffer with its own file and autosave. Open files land in new tabs, closing the last tab opens a fresh buffer.
+- **Keyboard shortcuts**: Cmd+T new tab, Cmd+W close tab, Cmd+] / Cmd+[ next / previous tab, Cmd+1–9 select a tab.
+- **Plain-text open panel**: `.txt` and other plain-text files can be opened from the app.
+
 ## v0.1.0 - SwiftUI + Rust rewrite
 
 ### What's New

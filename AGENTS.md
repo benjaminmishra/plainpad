@@ -50,7 +50,9 @@ Do not guess build commands when the Makefile already exposes them.
 - `core/src/note.rs` is the only place that knows note paths and file I/O.
 - The C ABI is declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`;
   `core/src/lib.rs` implements it. Change both together.
-- Swift code talks to the core through `NoteStorage`; `NoteDocument` must not
+- Swift code talks to the core through `NoteStorage`; `NoteTab` must not
   import the C module directly.
+- `Workspace` owns the tab list (at most `Workspace.maxTabs`), selection and
+  theme; `NoteTab` is one buffer backed by one file.
 - Add tests for behavior changes: `core/src/note.rs` for storage,
   `app/Tests/PlainPadTests/` for the document model.

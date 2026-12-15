@@ -15,12 +15,6 @@ final class ThemeModeTests: XCTestCase {
         XCTAssertEqual(ThemeMode.dark.title, "Dark")
     }
 
-    func testShortcutKeysMatchMenuOrder() {
-        XCTAssertEqual(ThemeMode.system.shortcutKey, "0")
-        XCTAssertEqual(ThemeMode.light.shortcutKey, "1")
-        XCTAssertEqual(ThemeMode.dark.shortcutKey, "2")
-    }
-
     func testUnknownRawValueFallsBackToSystem() {
         XCTAssertEqual(ThemeMode(storedValue: 42), .system)
         XCTAssertEqual(ThemeMode(storedValue: 1), .light)

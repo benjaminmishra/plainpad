@@ -21,9 +21,6 @@ public enum ThemeMode: Int, CaseIterable, Identifiable {
         }
     }
 
-    /// Menu shortcut digit: Cmd+0, Cmd+1, Cmd+2.
-    public var shortcutKey: String { String(rawValue) }
-
     public var appearance: NSAppearance? {
         switch self {
         case .system: return nil

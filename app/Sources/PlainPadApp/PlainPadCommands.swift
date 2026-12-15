@@ -1,16 +1,17 @@
 import AppKit
 import PlainPadKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct PlainPadCommands: Commands {
-    @ObservedObject var model: NoteDocument
+    @ObservedObject var workspace: Workspace
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New") {
-                model.newDocument()
+            Button("New Tab") {
+                workspace.newTab()
             }
-            .keyboardShortcut("n")
+            .keyboardShortcut("t")
 
             Button("Open…") {
                 openWithPanel()
@@ -27,17 +28,42 @@ struct PlainPadCommands: Commands {
             Button("Save As…") {
                 saveWithPanel()
             }
-            .keyboardShortcut("S")
+            .keyboardShortcut("s", modifiers: [.command, .shift])
         }
 
-        CommandMenu("View") {
+        CommandMenu("Tab") {
+            Button("Close Tab") {
+                if let tab = workspace.selectedTab { workspace.close(tab) }
+            }
+            .keyboardShortcut("w")
+
+            Button("Next Tab") {
+                workspace.selectNextTab()
+            }
+            .keyboardShortcut("]")
+
+            Button("Previous Tab") {
+                workspace.selectPreviousTab()
+            }
+            .keyboardShortcut("[")
+
+            Divider()
+
+            ForEach(1...9, id: \.self) { number in
+                Button("Tab \(number)") {
+                    workspace.selectTab(at: number - 1)
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(number)")))
+            }
+        }
+
+        CommandGroup(after: .toolbar) {
             Menu("Theme") {
                 ForEach(ThemeMode.allCases) { mode in
                     Toggle(mode.title, isOn: Binding(
-                        get: { model.theme == mode },
-                        set: { _ in model.theme = mode }
+                        get: { workspace.theme == mode },
+                        set: { _ in workspace.theme = mode }
                     ))
-                    .keyboardShortcut(KeyEquivalent(Character(mode.shortcutKey)))
                 }
             }
         }
@@ -47,22 +73,26 @@ struct PlainPadCommands: Commands {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.plainText, .text]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        model.open(url)
+        workspace.open(url)
     }
 
     private func save() {
-        if let url = model.currentURL {
-            model.save(to: url)
+        guard let tab = workspace.selectedTab else { return }
+        if let url = tab.url {
+            tab.save(to: url)
         } else {
             saveWithPanel()
         }
     }
 
     private func saveWithPanel() {
+        guard let tab = workspace.selectedTab else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = model.currentURL?.lastPathComponent ?? "Untitled.txt"
+        panel.nameFieldStringValue = tab.url?.lastPathComponent ?? "Untitled.txt"
+        panel.allowedContentTypes = [.plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        model.save(to: url)
+        tab.save(to: url)
     }
 }

@@ -4,20 +4,20 @@ import SwiftUI
 @main
 struct PlainPadApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var model = NoteDocument()
+    @StateObject private var workspace = Workspace()
 
     var body: some Scene {
         WindowGroup("PlainPad") {
-            ContentView(model: model)
+            ContentView(workspace: workspace)
                 .onAppear {
-                    model.applyThemeToApplication()
+                    workspace.applyThemeToApplication()
                     appDelegate.onOpenFile = { url in
-                        model.open(url)
+                        workspace.open(url)
                     }
                 }
         }
         .commands {
-            PlainPadCommands(model: model)
+            PlainPadCommands(workspace: workspace)
         }
     }
 }
