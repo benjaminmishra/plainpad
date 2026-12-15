@@ -1,13 +1,21 @@
 #![windows_subsystem = "windows"]
 
-//! Native Win32 shell for PlainPad. All document behavior lives in the shared
-//! `plainpad_core` crate; this file only wires it to Windows controls.
+//! Native Win32 shell for PlainPad. It talks to the shared Rust core through
+//! the same C ABI as the SwiftUI shell (see src/ffi.rs in the core crate);
+//! this file only wires that state to Windows controls.
 
 use plainpad_core::default_note_dir;
-use plainpad_core::document::{Tab, Workspace};
+use plainpad_core::ffi::{
+    pp_free, pp_workspace_clear_error, pp_workspace_close, pp_workspace_create,
+    pp_workspace_edit_selected, pp_workspace_free, pp_workspace_new_tab, pp_workspace_open,
+    pp_workspace_save_selected, pp_workspace_save_selected_as, pp_workspace_select,
+    pp_workspace_select_next, pp_workspace_select_number, pp_workspace_select_previous,
+    pp_workspace_state, PpWorkspace,
+};
+use serde_json::Value;
 use std::cell::RefCell;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::ptr;
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -84,11 +92,65 @@ impl Theme {
     }
 }
 
+struct TabView {
+    title: String,
+    label: String,
+    dirty: bool,
+    path: Option<PathBuf>,
+}
+
+impl TabView {
+    fn from_json(value: &Value) -> Self {
+        Self {
+            title: value["title"].as_str().unwrap_or("Untitled").to_string(),
+            label: value["label"].as_str().unwrap_or("Untitled").to_string(),
+            dirty: value["dirty"].as_bool().unwrap_or(false),
+            path: value["path"].as_str().map(PathBuf::from),
+        }
+    }
+}
+
+/// Decoded snapshot of the core state (see plainpad_core.h).
+struct ShellState {
+    tabs: Vec<TabView>,
+    selected: usize,
+    text: String,
+    error: Option<String>,
+}
+
+impl ShellState {
+    fn from_json(value: &Value) -> Self {
+        Self {
+            tabs: value["tabs"]
+                .as_array()
+                .map(|tabs| tabs.iter().map(TabView::from_json).collect())
+                .unwrap_or_default(),
+            selected: value["selected"].as_u64().unwrap_or(0) as usize,
+            text: value["text"].as_str().unwrap_or("").to_string(),
+            error: value["error"].as_str().map(str::to_owned),
+        }
+    }
+
+    fn unavailable() -> Self {
+        Self {
+            tabs: Vec::new(),
+            selected: 0,
+            text: String::new(),
+            error: Some("The document core is unavailable.".to_string()),
+        }
+    }
+
+    fn selected_tab(&self) -> Option<&TabView> {
+        self.tabs.get(self.selected)
+    }
+}
+
 struct App {
     window: HWND,
     tab_control: HWND,
     editor: HWND,
-    workspace: Workspace,
+    workspace: *mut PpWorkspace,
+    state: ShellState,
     theme: Theme,
     editor_brush: HBRUSH,
     editor_background: COLORREF,
@@ -118,26 +180,42 @@ fn window_text(hwnd: HWND) -> String {
     String::from_utf16_lossy(&buffer[..written.max(0) as usize])
 }
 
-fn tab_label(tab: &Tab) -> String {
-    if tab.has_unsaved_changes() {
-        format!("{} *", tab.display_name())
-    } else {
-        tab.display_name()
-    }
-}
-
 fn rgb(red: u8, green: u8, blue: u8) -> COLORREF {
     red as u32 | (green as u32) << 8 | (blue as u32) << 16
 }
 
-/// Redraws the chrome from the workspace state. The editor text is only
+fn with_bytes<R>(text: &str, f: impl FnOnce(*const u8, usize) -> R) -> R {
+    let bytes = text.as_bytes();
+    f(bytes.as_ptr(), bytes.len())
+}
+
+fn with_path<R>(path: &Path, f: impl FnOnce(*const u8, usize) -> R) -> R {
+    let text = path.to_string_lossy().into_owned();
+    with_bytes(&text, f)
+}
+
+fn read_state(workspace: *mut PpWorkspace) -> ShellState {
+    let buffer = unsafe { pp_workspace_state(workspace) };
+    if !buffer.ok {
+        return ShellState::unavailable();
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(buffer.ptr, buffer.len) };
+    let value = serde_json::from_slice::<Value>(bytes).ok();
+    unsafe { pp_free(buffer.ptr, buffer.len) };
+    value
+        .map(|value| ShellState::from_json(&value))
+        .unwrap_or_else(ShellState::unavailable)
+}
+
+/// Redraws the chrome from the core state. The editor text is only
 /// overwritten when `sync_editor` is set, so typing keeps its caret.
 fn refresh(app: &mut App, sync_editor: bool) {
+    app.state = read_state(app.workspace);
     app.syncing = true;
     unsafe {
         SendMessageW(app.tab_control, TCM_DELETEALLITEMS, 0, 0);
-        for (index, tab) in app.workspace.tabs().iter().enumerate() {
-            let mut label = wide(&tab_label(tab));
+        for (index, tab) in app.state.tabs.iter().enumerate() {
+            let mut label = wide(&tab.label);
             let mut item = TCITEMW {
                 mask: TCIF_TEXT,
                 dwState: 0,
@@ -154,18 +232,35 @@ fn refresh(app: &mut App, sync_editor: bool) {
                 &mut item as *mut TCITEMW as isize,
             );
         }
-        SendMessageW(app.tab_control, TCM_SETCURSEL, app.workspace.selected_index(), 0);
+        SendMessageW(app.tab_control, TCM_SETCURSEL, app.state.selected, 0);
 
         if sync_editor {
-            let text = wide(&app.workspace.selected().text);
+            let text = wide(&app.state.text);
             SetWindowTextW(app.editor, text.as_ptr());
         }
 
-        let title = format!("PlainPad - {}", tab_label(app.workspace.selected()));
-        let title = wide(&title);
+        let label = app.state.selected_tab().map(|tab| tab.label.as_str()).unwrap_or("Untitled");
+        let title = wide(&format!("PlainPad - {label}"));
         SetWindowTextW(app.window, title.as_ptr());
     }
     app.syncing = false;
+}
+
+fn show_error(app: &mut App) {
+    if let Some(error) = app.state.error.clone() {
+        unsafe { pp_workspace_clear_error(app.workspace) };
+        refresh(app, false);
+        let message = wide(&error);
+        let caption = wide("PlainPad");
+        unsafe {
+            MessageBoxW(
+                app.window,
+                message.as_ptr(),
+                caption.as_ptr(),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
 }
 
 fn apply_theme(app: &mut App) {
@@ -182,12 +277,7 @@ fn apply_theme(app: &mut App) {
             DeleteObject(app.editor_brush);
         }
         app.editor_brush = CreateSolidBrush(background);
-        SendMessageW(
-            app.editor,
-            EM_SETBKGNDCOLOR,
-            0,
-            background as isize,
-        );
+        SendMessageW(app.editor, EM_SETBKGNDCOLOR, 0, background as isize);
         InvalidateRect(app.editor, ptr::null(), 1);
     }
 }
@@ -232,22 +322,6 @@ fn persist_theme(theme: Theme) {
     }
 }
 
-fn show_error(app: &mut App) {
-    if let Some(error) = app.workspace.error().map(str::to_owned) {
-        app.workspace.clear_error();
-        let message = wide(&error);
-        let caption = wide("PlainPad");
-        unsafe {
-            MessageBoxW(
-                app.window,
-                message.as_ptr(),
-                caption.as_ptr(),
-                MB_OK | MB_ICONERROR,
-            );
-        }
-    }
-}
-
 fn open_dialog(owner: HWND) -> Option<PathBuf> {
     let mut buffer = vec![0u16; 2048];
     let filter = wide("Text Files\0*.txt;*.md;*.text\0All Files\0*.*\0");
@@ -284,8 +358,9 @@ fn path_from_buffer(buffer: &[u16]) -> PathBuf {
 }
 
 fn save(app: &mut App) -> bool {
-    if app.workspace.selected().url.is_some() {
-        let saved = app.workspace.save_selected();
+    if app.state.selected_tab().and_then(|tab| tab.path.as_ref()).is_some() {
+        let saved = unsafe { pp_workspace_save_selected(app.workspace) };
+        refresh(app, false);
         show_error(app);
         saved
     } else {
@@ -295,41 +370,46 @@ fn save(app: &mut App) -> bool {
 
 fn save_as(app: &mut App) -> bool {
     let suggested = app
-        .workspace
-        .selected()
-        .url
-        .as_ref()
-        .and_then(|url| url.file_name())
+        .state
+        .selected_tab()
+        .and_then(|tab| tab.path.as_ref())
+        .and_then(|path| path.file_name())
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Untitled.txt".to_string());
     let Some(path) = save_dialog(app.window, &suggested) else {
         return false;
     };
-    let saved = app.workspace.save_selected_as(&path);
-    show_error(app);
+    let saved = with_path(&path, |ptr, len| unsafe {
+        pp_workspace_save_selected_as(app.workspace, ptr, len)
+    });
     refresh(app, false);
+    show_error(app);
     saved
 }
 
 fn open_file(app: &mut App) {
     if let Some(path) = open_dialog(app.window) {
-        app.workspace.open(&path);
-        show_error(app);
+        with_path(&path, |ptr, len| unsafe {
+            pp_workspace_open(app.workspace, ptr, len)
+        });
         refresh(app, true);
+        show_error(app);
     }
 }
 
 fn new_tab(app: &mut App) {
-    app.workspace.new_tab();
-    show_error(app);
+    unsafe { pp_workspace_new_tab(app.workspace) };
     refresh(app, true);
+    show_error(app);
 }
 
 /// Asks whether to keep a buffer's changes. Returns false when the caller
 /// must not close the tab.
 fn confirm_discard(app: &mut App) -> bool {
-    let name = app.workspace.selected().display_name();
-    let message = wide(&format!("Save changes to \"{name}\"?"));
+    let Some(tab) = app.state.selected_tab() else {
+        return true;
+    };
+    let message = wide(&format!("Save changes to \"{}\"?", tab.title));
     let caption = wide("PlainPad");
     let answer = unsafe {
         MessageBoxW(
@@ -346,16 +426,16 @@ fn confirm_discard(app: &mut App) -> bool {
 }
 
 fn close_tab(app: &mut App) {
-    let index = app.workspace.selected_index();
-    if app.workspace.selected().has_unsaved_changes() && !confirm_discard(app) {
+    let index = app.state.selected;
+    if app.state.selected_tab().map(|tab| tab.dirty).unwrap_or(false) && !confirm_discard(app) {
         return;
     }
-    app.workspace.close(index);
+    unsafe { pp_workspace_close(app.workspace, index) };
     refresh(app, true);
 }
 
 fn select_tab(app: &mut App, index: usize) {
-    app.workspace.select(index);
+    unsafe { pp_workspace_select(app.workspace, index) };
     refresh(app, true);
 }
 
@@ -366,11 +446,12 @@ fn set_theme(app: &mut App, theme: Theme) {
 }
 
 fn confirm_quit(app: &mut App) -> bool {
-    for index in 0..app.workspace.tabs().len() {
-        if !app.workspace.tabs()[index].has_unsaved_changes() {
+    for index in 0..app.state.tabs.len() {
+        if !app.state.tabs[index].dirty {
             continue;
         }
-        app.workspace.select(index);
+        unsafe { pp_workspace_select(app.workspace, index) };
+        refresh(app, false);
         if !confirm_discard(app) {
             return false;
         }
@@ -390,11 +471,11 @@ fn handle_command(app: &mut App, id: usize) {
         }
         ID_CLOSE_TAB => close_tab(app),
         ID_NEXT_TAB => {
-            app.workspace.select_next();
+            unsafe { pp_workspace_select_next(app.workspace) };
             refresh(app, true);
         }
         ID_PREV_TAB => {
-            app.workspace.select_previous();
+            unsafe { pp_workspace_select_previous(app.workspace) };
             refresh(app, true);
         }
         ID_THEME_SYSTEM => set_theme(app, Theme::System),
@@ -405,7 +486,7 @@ fn handle_command(app: &mut App, id: usize) {
         },
         id if id >= ID_TAB_FIRST => {
             let number = id - ID_TAB_FIRST + 1;
-            app.workspace.select_number(number);
+            unsafe { pp_workspace_select_number(app.workspace, number) };
             refresh(app, true);
         }
         _ => {}
@@ -428,9 +509,11 @@ unsafe extern "system" fn window_proc(
                         return;
                     }
                     let text = window_text(app.editor);
-                    app.workspace.edit_selected(&text);
+                    with_bytes(&text, |ptr, len| unsafe {
+                        pp_workspace_edit_selected(app.workspace, ptr, len)
+                    });
                     // Autosave failures stay visible as the tab's dirty marker.
-                    app.workspace.clear_error();
+                    unsafe { pp_workspace_clear_error(app.workspace) };
                     refresh(app, false);
                 });
             } else {
@@ -627,13 +710,13 @@ fn main() {
             ptr::null(),
         );
 
-        let theme = load_theme();
         let app = App {
             window,
             tab_control,
             editor,
-            workspace: Workspace::new(),
-            theme,
+            workspace: pp_workspace_create(),
+            state: ShellState::unavailable(),
+            theme: load_theme(),
             editor_brush: ptr::null_mut(),
             editor_background: rgb(255, 255, 255),
             editor_foreground: rgb(20, 20, 20),
@@ -658,5 +741,14 @@ fn main() {
                 DispatchMessageW(&message);
             }
         }
+
+        APP.with(|cell| {
+            if let Some(app) = cell.borrow_mut().take() {
+                pp_workspace_free(app.workspace);
+                if !app.editor_brush.is_null() {
+                    DeleteObject(app.editor_brush);
+                }
+            }
+        });
     }
 }

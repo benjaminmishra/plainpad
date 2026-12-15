@@ -6,12 +6,14 @@ import Foundation
 public struct TabInfo: Decodable, Identifiable, Equatable {
     public let id: UInt64
     public let title: String
+    public let label: String
     public let dirty: Bool
     public let path: String?
 
-    public init(id: UInt64, title: String, dirty: Bool, path: String?) {
+    public init(id: UInt64, title: String, label: String, dirty: Bool, path: String?) {
         self.id = id
         self.title = title
+        self.label = label
         self.dirty = dirty
         self.path = path
     }

@@ -32,6 +32,15 @@ impl Tab {
             .unwrap_or_else(|| "Untitled".to_string())
     }
 
+    /// Name for the tab strip and window title, marked when unsaved.
+    pub fn label(&self) -> String {
+        if self.has_unsaved_changes() {
+            format!("{} *", self.display_name())
+        } else {
+            self.display_name()
+        }
+    }
+
     /// True when closing would lose text: never-saved buffers and buffers
     /// whose last save failed.
     pub fn has_unsaved_changes(&self) -> bool {
@@ -315,6 +324,16 @@ mod tests {
         assert_eq!(workspace.selected().text, "saved note");
         assert_eq!(workspace.selected().url.as_deref(), Some(note.path()));
         assert_eq!(workspace.selected().display_name(), "note.txt");
+    }
+
+    #[test]
+    fn label_marks_unsaved_tabs() {
+        let note = TempNote::new();
+        let mut workspace = workspace_with(&note, "saved");
+        assert_eq!(workspace.selected().label(), "note.txt");
+        assert!(workspace.new_tab());
+        workspace.edit_selected("draft");
+        assert_eq!(workspace.selected().label(), "Untitled *");
     }
 
     #[test]

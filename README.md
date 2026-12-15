@@ -78,11 +78,11 @@ Every behavior lives once, in the Rust core:
   and how they are read and written (atomic writes, strict UTF-8).
 - `core/src/document.rs` owns tabs, selection, autosave, the 10-tab limit and
   error reporting.
-- Shells are thin. The macOS shell (`app/`) talks to the core through the C
-  ABI declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`; its
-  Swift wrapper decodes the JSON state snapshot. The Windows shell
-  (`windows/`) depends on the core crate directly and only wires Win32
-  controls to it.
+- Shells are thin and use one interface. Both the macOS shell (`app/`) and
+  the Windows shell (`windows/`) call the C ABI in `core/src/ffi.rs`
+  (declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`) and decode
+  the same JSON state snapshot. The Swift wrapper and the Win32 shell differ
+  only in how they render that state.
 
 ## Testing
 

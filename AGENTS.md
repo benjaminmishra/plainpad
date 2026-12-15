@@ -57,8 +57,8 @@ Do not guess build commands when the Makefile already exposes them.
   Shells must not reimplement that logic.
 - The C ABI is declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`;
   `core/src/ffi.rs` implements it. Change both together.
-- The `ffi` feature (on by default) is only for non-Rust shells; the Windows
-  shell depends on the core with `default-features = false`.
+- Both shells use that same C ABI (`ffi` feature, on by default) and decode the
+  same JSON state; do not add a second access path to the core.
 - Add tests for behavior changes: `core/src/note.rs` and
   `core/src/document.rs` for core behavior, `app/Tests/PlainPadTests/` for the
   Swift shell.

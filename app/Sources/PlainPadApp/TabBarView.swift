@@ -46,7 +46,7 @@ private struct TabItemView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(tab.title)
+            Text(tab.label)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
 

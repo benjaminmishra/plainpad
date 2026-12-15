@@ -5,16 +5,15 @@
 //! (the header is the contract the Swift side compiles against).
 
 use crate::document::{Workspace, MAX_TABS};
-use std::os::unix::ffi::OsStrExt;
-use std::path::Path;
+use std::path::PathBuf;
 use std::ptr;
 use std::slice;
 
 #[repr(C)]
 pub struct PpBuffer {
-    ptr: *mut u8,
-    len: usize,
-    ok: bool,
+    pub ptr: *mut u8,
+    pub len: usize,
+    pub ok: bool,
 }
 
 impl PpBuffer {
@@ -49,9 +48,19 @@ unsafe fn bytes_from_raw<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
 }
 
 /// # Safety
-/// See [`bytes_from_raw`].
-unsafe fn path_from_raw<'a>(ptr: *const u8, len: usize) -> &'a Path {
-    Path::new(std::ffi::OsStr::from_bytes(bytes_from_raw(ptr, len)))
+/// See [`bytes_from_raw`]. The bytes are UTF-8 on Windows and raw OS bytes on
+/// Unix, matching how each shell encodes paths.
+unsafe fn path_from_raw(ptr: *const u8, len: usize) -> PathBuf {
+    let bytes = bytes_from_raw(ptr, len);
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        PathBuf::from(std::ffi::OsStr::from_bytes(bytes))
+    }
+    #[cfg(not(unix))]
+    {
+        PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
+    }
 }
 
 /// Snapshot the UI needs after every operation. Keep in sync with the
@@ -64,6 +73,7 @@ fn state_json(workspace: &Workspace) -> String {
             serde_json::json!({
                 "id": tab.id,
                 "title": tab.display_name(),
+                "label": tab.label(),
                 "dirty": tab.has_unsaved_changes(),
                 "path": tab.url.as_ref().map(|url| url.to_string_lossy()),
             })
@@ -128,7 +138,7 @@ pub unsafe extern "C" fn pp_workspace_open(
     let Some(workspace) = workspace.as_mut() else {
         return false;
     };
-    workspace.inner.open(path_from_raw(path_ptr, path_len))
+    workspace.inner.open(&path_from_raw(path_ptr, path_len))
 }
 
 /// # Safety
@@ -216,7 +226,7 @@ pub unsafe extern "C" fn pp_workspace_save_selected_as(
     };
     workspace
         .inner
-        .save_selected_as(path_from_raw(path_ptr, path_len))
+        .save_selected_as(&path_from_raw(path_ptr, path_len))
 }
 
 /// # Safety
@@ -249,6 +259,7 @@ mod tests {
         let state: serde_json::Value =
             serde_json::from_str(&state_json(&workspace)).expect("valid json");
         assert_eq!(state["tabs"][0]["title"], "Untitled");
+        assert_eq!(state["tabs"][0]["label"], "Untitled");
         assert_eq!(state["tabs"][0]["dirty"], false);
         assert!(state["tabs"][0]["path"].is_null());
         assert_eq!(state["selected"], 0);

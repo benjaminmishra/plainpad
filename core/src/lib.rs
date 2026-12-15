@@ -10,4 +10,4 @@ mod note;
 pub use note::default_note_dir;
 
 #[cfg(feature = "ffi")]
-mod ffi;
+pub mod ffi;

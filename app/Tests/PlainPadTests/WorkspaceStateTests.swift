@@ -8,8 +8,8 @@ final class WorkspaceStateTests: XCTestCase {
         let json = """
         {
           "tabs": [
-            {"id": 1, "title": "note.txt", "dirty": false, "path": "/tmp/note.txt"},
-            {"id": 2, "title": "Untitled", "dirty": true, "path": null}
+            {"id": 1, "title": "note.txt", "label": "note.txt", "dirty": false, "path": "/tmp/note.txt"},
+            {"id": 2, "title": "Untitled", "label": "Untitled *", "dirty": true, "path": null}
           ],
           "selected": 1,
           "text": "hello",
@@ -20,6 +20,7 @@ final class WorkspaceStateTests: XCTestCase {
         """
         let state = try JSONDecoder().decode(WorkspaceState.self, from: Data(json.utf8))
         XCTAssertEqual(state.tabs.map(\.title), ["note.txt", "Untitled"])
+        XCTAssertEqual(state.tabs[1].label, "Untitled *")
         XCTAssertEqual(state.tabs[1].dirty, true)
         XCTAssertNil(state.tabs[1].url)
         XCTAssertEqual(state.tabs[0].url?.path, "/tmp/note.txt")
@@ -31,7 +32,7 @@ final class WorkspaceStateTests: XCTestCase {
 
     func testDecodesAnErrorState() throws {
         let json = """
-        {"tabs": [{"id": 1, "title": "Untitled", "dirty": false, "path": null}],
+        {"tabs": [{"id": 1, "title": "Untitled", "label": "Untitled", "dirty": false, "path": null}],
          "selected": 0, "text": "", "error": "Could not read file.", "can_add_tab": false, "max_tabs": 10}
         """
         let state = try JSONDecoder().decode(WorkspaceState.self, from: Data(json.utf8))

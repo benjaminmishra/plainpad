@@ -11,7 +11,7 @@ struct ContentView: View {
             Divider()
             TextEditor(text: textBinding)
                 .font(.system(size: 15, design: .monospaced))
-                .background(WindowTitle(title: workspace.selectedTab?.title ?? "PlainPad"))
+                .background(WindowTitle(title: workspace.selectedTab?.label ?? "PlainPad"))
         }
         .modifier(AppliesTheme(theme: workspace.theme))
         .frame(minWidth: 560, minHeight: 380)
