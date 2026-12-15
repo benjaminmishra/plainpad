@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" id="theme-color" content="#fffdf5" />
+  <meta name="theme-color" id="theme-color" content="#fcfbf8" />
   <script>
     (function () {
       var theme;
@@ -23,32 +23,42 @@
   <meta property="og:image" content="icon.png" />
   <style>
     :root {
-      --paper: #fffdf5;
-      --ink: #2b2a26;
-      --muted: #7b766a;
-      --rule: #e3ebf5;
-      --margin-line: #f0b7b1;
-      --card: #fffef9;
-      --sticky: #fff2ae;
-      --tape: rgba(160, 150, 110, .28);
-      --accent: #2f6fd6;
+      --paper: #fcfbf8;
+      --ink: #1c1d21;
+      --muted: #5c606a;
+      --rule: rgba(47, 111, 214, .08);
+      --margin-line: rgba(224, 116, 116, .20);
+      --card: rgba(255, 255, 255, .92);
+      --surface: #f3f2ee;
+      --border: rgba(28, 29, 33, .11);
+      --border-strong: rgba(28, 29, 33, .22);
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
       --accent-ink: #ffffff;
-      --shadow: rgba(43, 42, 38, .10);
-      --radius: 6px;
+      --accent-soft: rgba(37, 99, 235, .10);
+      --accent-glow: rgba(37, 99, 235, .30);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05), 0 2px 6px rgba(15, 23, 42, .03);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, .09), 0 2px 4px rgba(15, 23, 42, .04);
+      --radius: 12px;
       color-scheme: light;
     }
     :root[data-theme="dark"] {
-      --paper: #191a1d;
-      --ink: #ece9df;
-      --muted: #9d9a8f;
-      --rule: #262b34;
-      --margin-line: #6e3f3b;
-      --card: #202227;
-      --sticky: #3d3720;
-      --tape: rgba(220, 210, 170, .14);
-      --accent: #8fb2ff;
-      --accent-ink: #0e1424;
-      --shadow: rgba(0, 0, 0, .35);
+      --paper: #141518;
+      --ink: #f1f2f5;
+      --muted: #9aa0ab;
+      --rule: rgba(148, 163, 184, .07);
+      --margin-line: rgba(248, 113, 113, .15);
+      --card: rgba(28, 30, 36, .90);
+      --surface: #1f2229;
+      --border: rgba(241, 242, 245, .10);
+      --border-strong: rgba(241, 242, 245, .20);
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-ink: #0b1220;
+      --accent-soft: rgba(96, 165, 250, .14);
+      --accent-glow: rgba(96, 165, 250, .26);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18);
+      --shadow-md: 0 8px 22px -4px rgba(0, 0, 0, .44), 0 2px 6px rgba(0, 0, 0, .24);
       color-scheme: dark;
     }
     * { box-sizing: border-box; }
@@ -56,10 +66,11 @@
     body {
       margin: 0;
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-      font-size: 17px;
-      line-height: 1.6;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
       background-color: var(--paper);
       background-image:
         linear-gradient(to right, transparent 0 71px, var(--margin-line) 71px 72px, transparent 72px),
@@ -69,185 +80,251 @@
     a { color: inherit; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 0 88px; }
 
-    /* Spiral binding along the top edge of the pad. */
+    /* Subtle spiral binding along the top edge of the pad. */
     .spiral {
-      height: 26px;
+      height: 24px;
       margin-left: -88px;
-      background-image: radial-gradient(circle at 13px 13px, transparent 0 6px, var(--muted) 6px 7.5px, transparent 8px);
-      background-size: 42px 26px;
+      background-image: radial-gradient(circle at 13px 12px, transparent 0 5.5px, var(--border-strong) 5.5px 6.8px, transparent 7.2px);
+      background-size: 42px 24px;
       background-repeat: repeat-x;
-      opacity: .55;
+      opacity: .6;
     }
 
     header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 18px 0 10px;
-      border-bottom: 1px dashed var(--rule);
+      padding: 18px 0 14px;
+      border-bottom: 1px solid var(--border);
     }
-    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 700; font-size: 20px; letter-spacing: .01em; }
-    .brand img { width: 34px; height: 34px; border-radius: 8px; box-shadow: 2px 2px 0 var(--shadow); }
-    .nav { display: flex; align-items: center; gap: 20px; font-size: 15px; }
-    .nav a { color: var(--muted); text-decoration: none; border-bottom: 1px dashed transparent; }
-    .nav a:hover { color: var(--ink); border-bottom-color: var(--muted); }
+    .brand {
+      display: flex; align-items: center; gap: 11px;
+      text-decoration: none; font-weight: 650; font-size: 18px; letter-spacing: -.02em;
+    }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; box-shadow: var(--shadow-sm); }
+    .nav { display: flex; align-items: center; gap: 22px; font-size: 14.5px; font-weight: 500; }
+    .nav a { color: var(--muted); text-decoration: none; transition: color .15s ease; }
+    .nav a:hover { color: var(--ink); }
     .theme-toggle {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; padding: 0;
-      border: 1.5px solid var(--ink); border-radius: 50%;
-      background: transparent; color: var(--ink); cursor: pointer;
-      box-shadow: 2px 2px 0 var(--shadow);
+      width: 34px; height: 34px; padding: 0;
+      border: 1px solid var(--border); border-radius: 999px;
+      background: var(--card); color: var(--muted); cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: color .15s ease, border-color .15s ease, background-color .15s ease, transform .15s ease;
     }
-    .theme-toggle:hover { background: var(--card); }
+    .theme-toggle:hover { color: var(--ink); border-color: var(--border-strong); transform: translateY(-1px); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .theme-toggle svg { width: 15px; height: 15px; }
     :root[data-theme="dark"] .icon-moon, :root:not([data-theme="dark"]) .icon-sun { display: none; }
 
-    main { padding: 36px 0 64px; }
-    .hero { text-align: center; max-width: 660px; margin: 0 auto; }
-    .hero img.app-icon { width: 104px; height: 104px; border-radius: 24px; box-shadow: 3px 3px 0 var(--shadow); margin-bottom: 24px; transform: rotate(-1.5deg); }
+    main { padding: 48px 0 72px; }
+    .hero { text-align: center; max-width: 640px; margin: 0 auto; }
+    .hero img.app-icon {
+      width: 92px; height: 92px; border-radius: 22px;
+      box-shadow: var(--shadow-md); margin-bottom: 22px;
+    }
     h1 {
-      font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
-      font-size: clamp(46px, 8vw, 68px);
-      line-height: 1;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: clamp(40px, 7vw, 56px);
+      line-height: 1.06;
       margin: 0 0 14px;
-      font-weight: 700;
-      letter-spacing: .01em;
-      text-decoration: underline wavy var(--accent) 2px;
-      text-underline-offset: 10px;
+      font-weight: 750;
+      letter-spacing: -.035em;
+      color: var(--ink);
     }
-    .tagline { font-size: clamp(17px, 2.3vw, 20px); color: var(--muted); margin: 14px auto 32px; max-width: 560px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+    .tagline {
+      font-size: clamp(16.5px, 2.1vw, 19px);
+      line-height: 1.62;
+      color: var(--muted);
+      margin: 0 auto 30px;
+      max-width: 520px;
+      font-weight: 400;
+      letter-spacing: -.008em;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .btn {
-      display: inline-flex; align-items: center; gap: 9px;
-      padding: 11px 20px;
-      text-decoration: none; font-size: 15.5px; font-weight: 600;
-      border: 1.5px solid var(--ink);
-      border-radius: 4px;
-      box-shadow: 3px 3px 0 var(--shadow);
-      transition: transform .12s ease, box-shadow .12s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 22px;
+      text-decoration: none;
+      font-size: 14.5px; font-weight: 600; letter-spacing: -.01em;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .14s ease;
     }
-    .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow); }
-    .btn-secondary { background: var(--card); color: var(--ink); }
-    .btn svg { width: 16px; height: 16px; }
-    .meta { margin-top: 16px; font-size: 13px; color: var(--muted); font-style: italic; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 20px -6px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .10), 0 12px 24px -6px var(--accent-glow);
+    }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 13.5px;
+    }
+    .btn svg { width: 15px; height: 15px; flex: none; }
+    .meta {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: .005em;
+    }
 
-    .install { max-width: 470px; margin: 34px auto 0; position: relative; }
-    .install-title { margin: 0 0 10px; text-align: center; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-    .install-cmd {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 10px 10px 14px;
-      background: var(--sticky);
-      border-radius: 2px;
-      box-shadow: 3px 3px 0 var(--shadow);
-      transform: rotate(.5deg);
+    .install { max-width: 490px; margin: 34px auto 0; }
+    .install-title {
+      margin: 0 0 10px; text-align: center;
+      font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--muted);
     }
-    .install-cmd::before {
-      content: "";
-      position: absolute; top: -9px; left: 50%; width: 84px; height: 18px;
-      transform: translateX(-50%) rotate(-2deg);
-      background: var(--tape);
+    .install-cmd {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 12px 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      text-align: left;
     }
     .install-cmd code {
       overflow-x: auto;
       white-space: pre;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px; color: #2b2a26;
+      font-size: 12.5px; line-height: 1.55; color: var(--ink);
     }
-    :root[data-theme="dark"] .install-cmd code { color: var(--ink); }
     .copy-btn {
       flex: none; display: inline-flex; align-items: center; justify-content: center;
-      width: 28px; height: 28px; padding: 0;
-      border: none; border-radius: 4px; background: transparent; color: #5c5636; cursor: pointer;
+      width: 32px; height: 32px; padding: 0;
+      border: 1px solid var(--border); border-radius: 999px;
+      background: var(--surface); color: var(--muted); cursor: pointer;
+      transition: color .15s ease, border-color .15s ease, background-color .15s ease;
     }
-    :root[data-theme="dark"] .copy-btn { color: var(--muted); }
-    .copy-btn:hover { background: rgba(0,0,0,.08); }
-    .copy-btn svg { width: 15px; height: 15px; }
+    .copy-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+    .copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .copy-btn svg { width: 14px; height: 14px; }
     .copy-btn .check { display: none; }
+    .copy-btn.copied { border-color: var(--accent); color: var(--accent); }
     .copy-btn.copied .copy { display: none; }
     .copy-btn.copied .check { display: block; color: var(--accent); }
 
     .section-title {
-      font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
-      font-size: 26px; margin: 0 0 14px; letter-spacing: .01em;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-size: 22px; font-weight: 700; letter-spacing: -.025em;
+      margin: 0 0 16px; color: var(--ink);
     }
 
-    .builds { margin-top: 72px; }
-    .build-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .builds { margin-top: 68px; }
+    .build-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .build-card {
       background: var(--card);
-      border: 1px dashed var(--muted);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: 2px 2px 0 var(--shadow);
-      display: flex; flex-direction: column; gap: 8px;
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 10px;
     }
-    .build-card:nth-child(odd) { transform: rotate(-.4deg); }
-    .build-card:nth-child(even) { transform: rotate(.4deg); }
-    .build-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .build-card h3 { margin: 0; font-size: 17px; }
+    .build-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .build-card h3 { margin: 0; font-size: 16.5px; font-weight: 650; letter-spacing: -.015em; }
     .build-badge {
       font-size: 11.5px; font-weight: 600; color: var(--accent);
-      background: var(--tape); padding: 2px 8px; border-radius: 999px;
-      white-space: nowrap;
+      background: var(--accent-soft); padding: 3px 10px; border-radius: 999px;
+      white-space: nowrap; letter-spacing: .01em;
     }
-    .build-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .build-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .build-card code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--ink); background: var(--surface);
+      padding: 1px 5px; border-radius: 4px;
+    }
     .build-links {
-      margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-      font-size: 13.5px;
+      margin-top: auto; padding-top: 6px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      font-size: 13px;
     }
-    .build-links a {
-      text-decoration: none; border-bottom: 1px dashed var(--muted); font-weight: 600;
+    .build-links .sha-link {
+      text-decoration: none; font-weight: 500; color: var(--muted);
+      transition: color .15s ease;
     }
-    .build-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-    .build-links .sha-link { font-weight: 400; color: var(--muted); }
+    .build-links .sha-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
     .build-size { color: var(--muted); font-size: 12.5px; }
 
-    .features { margin-top: 72px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .features { margin-top: 68px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .feature {
       background: var(--card);
-      border: 1px dashed var(--muted);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px 22px;
-      box-shadow: 2px 2px 0 var(--shadow);
+      box-shadow: var(--shadow-sm);
     }
-    .feature:nth-child(odd) { transform: rotate(-.5deg); }
-    .feature:nth-child(even) { transform: rotate(.5deg); }
-    .feature h2 { font-size: 16px; margin: 0 0 6px; font-weight: 700; }
-    .feature h2::before { content: "✎ "; color: var(--accent); }
-    .feature p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
-    .feature code { font-size: 12.5px; }
+    .feature h2 {
+      font-size: 15.5px; margin: 0 0 6px; font-weight: 650; letter-spacing: -.015em;
+      color: var(--ink);
+    }
+    .feature p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .feature code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--ink); background: var(--surface);
+      padding: 1px 5px; border-radius: 4px;
+    }
 
     .note {
-      margin-top: 44px; padding: 16px 20px;
-      border: 1px dashed var(--muted); border-radius: var(--radius);
+      margin-top: 44px; padding: 16px 22px;
+      border: 1px solid var(--border); border-radius: var(--radius);
       font-size: 13.5px; color: var(--muted); text-align: center;
-      background: var(--card);
+      background: var(--card); box-shadow: var(--shadow-sm);
     }
     .note p { margin: 6px 0; }
-    .note code { font-size: 12px; background: var(--tape); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
-
-    .release-notes { margin-top: 72px; }
-    .release {
-      background: var(--card); border: 1px dashed var(--muted);
-      border-radius: var(--radius); padding: 20px 24px;
-      box-shadow: 2px 2px 0 var(--shadow);
-      transform: rotate(-.3deg);
+    .note strong { color: var(--ink); font-weight: 600; }
+    .note code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: var(--surface); padding: 2px 6px; border-radius: 5px; color: var(--ink);
     }
-    .release h3 { margin: 0 0 10px; font-size: 16px; }
-    .release h3 span { color: var(--muted); font-weight: 500; }
-    .release ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14.5px; }
-    .release li { margin: 4px 0; }
-    .release code { font-size: 12.5px; }
-    .release-links { margin-top: 12px; font-size: 14px; }
-    .release-links a { color: var(--muted); text-decoration: none; border-bottom: 1px dashed var(--muted); }
-    .release-links a:hover { color: var(--ink); }
+
+    .release-notes { margin-top: 68px; }
+    .release {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .release h3 {
+      margin: 0 0 12px; font-size: 16px; font-weight: 650; letter-spacing: -.015em;
+    }
+    .release h3 span { color: var(--muted); font-weight: 450; }
+    .release ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .release li { margin: 5px 0; }
+    .release strong { color: var(--ink); font-weight: 600; }
+    .release code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--ink); background: var(--surface);
+      padding: 1px 5px; border-radius: 4px;
+    }
+    .release-links { margin-top: 14px; font-size: 14px; font-weight: 500; }
+    .release-links a { color: var(--accent); text-decoration: none; }
+    .release-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
     footer {
-      border-top: 1px dashed var(--rule);
+      border-top: 1px solid var(--border);
       padding: 22px 0 40px;
       display: flex; flex-wrap: wrap; gap: 12px;
       justify-content: space-between; align-items: center;
       font-size: 13.5px; color: var(--muted);
     }
-    footer a { text-decoration: none; border-bottom: 1px dashed var(--muted); }
+    footer a { text-decoration: none; transition: color .15s ease; }
     footer a:hover { color: var(--ink); }
 
     @media (max-width: 620px) {
@@ -255,9 +332,9 @@
       .spiral { margin-left: -46px; }
       body { background-image: linear-gradient(to right, transparent 0 37px, var(--margin-line) 37px 38px, transparent 38px), repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); }
       .build-grid, .features { grid-template-columns: 1fr; }
-      .builds, .features { margin-top: 56px; }
+      .builds, .features, .release-notes { margin-top: 52px; }
       .nav .hide-sm { display: none; }
-      main { padding-top: 24px; }
+      main { padding-top: 28px; }
     }
   </style>
 </head>
@@ -320,7 +397,10 @@ brew install --cask plainpad</code>
             </div>
             <p>Native SwiftUI <code>PlainPad.app</code> bundle for macOS 12 Monterey and newer (Apple Silicon &amp; Intel).</p>
             <div class="build-links">
-              <a id="build-macos-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip">PlainPad-v0.3.0-macos-universal.zip</a>
+              <a class="btn btn-primary btn-sm" id="build-macos-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip" title="PlainPad-v0.3.0-macos-universal.zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download for macOS
+              </a>
               <span class="build-size" id="build-macos-size">1.4 MB</span>
               <a class="sha-link" id="build-macos-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip.sha256">SHA-256</a>
             </div>
@@ -332,7 +412,10 @@ brew install --cask plainpad</code>
             </div>
             <p>Native Win32 <code>PlainPad.exe</code> standalone binary for Windows 10 and 11. Extract and run—no installer needed.</p>
             <div class="build-links">
-              <a id="build-windows-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip">PlainPad-v0.3.0-windows-x86_64.zip</a>
+              <a class="btn btn-primary btn-sm" id="build-windows-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip" title="PlainPad-v0.3.0-windows-x86_64.zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download for Windows
+              </a>
               <span class="build-size" id="build-windows-size">123 KB</span>
               <a class="sha-link" id="build-windows-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip.sha256">SHA-256</a>
             </div>
@@ -415,7 +498,7 @@ brew install --cask plainpad</code>
         var dark = root.dataset.theme === 'dark';
         toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
         toggle.setAttribute('aria-pressed', String(dark));
-        if (themeColor) themeColor.setAttribute('content', dark ? '#191a1d' : '#fffdf5');
+        if (themeColor) themeColor.setAttribute('content', dark ? '#141518' : '#fcfbf8');
       }
 
       toggle.addEventListener('click', function () {
@@ -471,7 +554,7 @@ brew install --cask plainpad</code>
         var shaLink = document.getElementById(shaLinkId);
         if (zipLink) {
           zipLink.href = zip.browser_download_url;
-          zipLink.textContent = zip.name;
+          zipLink.title = zip.name;
         }
         if (sizeEl && zip.size) sizeEl.textContent = formatBytes(zip.size);
         if (shaLink && sha) shaLink.href = sha.browser_download_url;
