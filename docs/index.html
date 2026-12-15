@@ -15,10 +15,10 @@
     })();
   </script>
   <title>PlainPad — A tiny plaintext notes app for macOS</title>
-  <meta name="description" content="PlainPad is a minimal, open-source macOS plaintext notes app with a native SwiftUI interface and a Rust core. Autosave, light/dark themes, no cloud." />
+  <meta name="description" content="PlainPad is a minimal, open-source macOS plaintext notes app with a native SwiftUI interface and a Rust core. Tabs, autosave, light/dark themes, no cloud." />
   <link rel="icon" href="icon.png" />
   <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS" />
-  <meta property="og:description" content="Minimal, open-source macOS notes app. Native SwiftUI + Rust. Autosave, themes, no cloud." />
+  <meta property="og:description" content="Minimal, open-source macOS notes app. Native SwiftUI + Rust. Tabs, autosave, themes, no cloud." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="icon.png" />
   <style>
@@ -188,6 +188,25 @@
     }
     .note code { font-size: 12px; background: var(--tape); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
 
+    .release-notes { margin-top: 84px; }
+    .release-notes > h2 {
+      font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+      font-size: 26px; margin: 0 0 14px; letter-spacing: .01em;
+    }
+    .release {
+      background: var(--card); border: 1px dashed var(--muted);
+      border-radius: var(--radius); padding: 20px 24px;
+      box-shadow: 2px 2px 0 var(--shadow);
+      transform: rotate(-.3deg);
+    }
+    .release h3 { margin: 0 0 10px; font-size: 16px; }
+    .release h3 span { color: var(--muted); font-weight: 500; }
+    .release ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14.5px; }
+    .release li { margin: 4px 0; }
+    .release-links { margin-top: 12px; font-size: 14px; }
+    .release-links a { color: var(--muted); text-decoration: none; border-bottom: 1px dashed var(--muted); }
+    .release-links a:hover { color: var(--ink); }
+
     footer {
       border-top: 1px dashed var(--rule);
       padding: 22px 0 40px;
@@ -231,8 +250,9 @@
         <img class="app-icon" src="icon.png" alt="PlainPad app icon" />
         <h1>PlainPad</h1>
         <p class="tagline">
-          A tiny, native macOS notes app for plain text. SwiftUI on the outside,
-          Rust on the inside, and nothing in the cloud.
+          A tiny, native macOS notes app for plain text. Up to ten tabs,
+          autosave, and themes. SwiftUI on the outside, Rust on the inside,
+          and nothing in the cloud.
         </p>
         <div class="actions">
           <a class="btn btn-primary" id="download" href="https://github.com/benjaminmishra/plainpad/releases/latest">
@@ -284,6 +304,22 @@ brew install --cask plainpad</code>
           <h2>Tiny core</h2>
           <p>A Rust storage layer behind a small C ABI, wrapped by a SwiftUI document model with unit tests.</p>
         </div>
+      </section>
+
+      <section class="release-notes" id="release-notes">
+        <h2>Release notes</h2>
+        <article class="release">
+          <h3>v0.2.0 <span>· Tabs</span></h3>
+          <ul>
+            <li>Up to 10 tabs at once, each an independent text buffer with its own file and autosave.</li>
+            <li>Cmd+T new tab, Cmd+W close tab, Cmd+] / Cmd+[ next / previous tab, Cmd+1–9 jump to a tab.</li>
+            <li>Open <code>.txt</code> and other plain-text files into tabs from the app, Finder, or the command line.</li>
+            <li>Closing the last tab opens a fresh buffer, so the editor is never empty.</li>
+          </ul>
+        </article>
+        <p class="release-links">
+          <a href="https://github.com/benjaminmishra/plainpad/releases" target="_blank" rel="noopener">All releases on GitHub →</a>
+        </p>
       </section>
 
       <p class="note">
