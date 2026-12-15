@@ -3,8 +3,8 @@
 ## Purpose
 
 This repository builds and packages `PlainPad`, a minimal plaintext note app:
-a shared Rust core in `core/`, a SwiftUI shell in `shells/macos/` (macOS) and a Win32
-shell in `shells/windows/` (Windows).
+a shared Rust core in `core/`, a SwiftUI shell in `shells/macos/` (macOS), a Win32
+shell in `shells/windows/` (Windows), and a GTK 4 shell in `shells/linux/` (Linux).
 
 ## Preferred Interface
 
@@ -25,6 +25,7 @@ Do not guess build commands when the Makefile already exposes them.
 - `make test-core`
 - `make test-app`
 - `make windows`
+- `make linux`
 - `make package`
 - `make package UNIVERSAL=1`
 - `make paths`
@@ -38,7 +39,8 @@ Do not guess build commands when the Makefile already exposes them.
 - `VERSION` is the single source of truth for the release version.
 - Swift tests need Xcode's XCTest; the Makefile selects Xcode automatically
   when `/Applications/Xcode.app` exists.
-- `make windows` only compile-checks the Win32 shell; linking an `.exe` needs a
+- `make windows`
+- `make linux` only compile-checks the Win32 shell; linking an `.exe` needs a
   Windows host or toolchain.
 
 ## Important Paths
@@ -49,6 +51,7 @@ Do not guess build commands when the Makefile already exposes them.
 - Release workflow: `.github/workflows/release.yml` (runs on `v*` tags)
 - Default note file (macOS): `~/Library/Application Support/PlainPad/default-note.txt`
 - Default note file (Windows): `%APPDATA%\PlainPad\default-note.txt`
+- Default note file (Linux): `$XDG_CONFIG_HOME/PlainPad/default-note.txt` (or `~/.config/PlainPad/default-note.txt`)
 
 ## Architecture Rules
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.4.0 - Linux support
+
+### What's New
+- **Linux shell**: native 64-bit GTK 4 app (`shells/linux/`, Rust + `gtk4-rs`) supporting Wayland and X11 with tabs, native menus, keyboard shortcuts, open/save dialogs, light/dark/system themes, debounced autosave, and unsaved-change quit prompts.
+- **Unified C ABI across all three platforms**: macOS (SwiftUI), Windows (Win32), and Linux (GTK 4) all call the same `plainpad_core::ffi` ABI and decode the same chrome JSON snapshot.
+- **Linux release pipeline**: tagged releases now test and package `PlainPad-v0.4.0-linux-x86_64.tar.gz` alongside macOS universal and Windows `x86_64` builds.
+
+### Installation
+
+**macOS (Universal — Apple Silicon & Intel):**
+Download `PlainPad-v0.4.0-macos-universal.zip` from the releases page, or install with Homebrew:
+
+```sh
+brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
+brew install --cask plainpad
+```
+
+**Windows (64-bit):**
+Download `PlainPad-v0.4.0-windows-x86_64.zip` from the releases page, extract `PlainPad.exe`, and run it.
+
+**Linux (64-bit, GTK 4):**
+Download `PlainPad-v0.4.0-linux-x86_64.tar.gz`, extract with `tar -xzf PlainPad-v0.4.0-linux-x86_64.tar.gz`, and run `./PlainPad` (requires GTK 4, e.g. `libgtk-4-1`).
+
 ## v0.3.0 - Windows & Performance
 
 ### What's New

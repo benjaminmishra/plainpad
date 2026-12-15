@@ -14,11 +14,11 @@
       document.documentElement.dataset.theme = theme;
     })();
   </script>
-  <title>PlainPad — A tiny plaintext notes app for macOS &amp; Windows</title>
-  <meta name="description" content="PlainPad is a simple, open-source notes app for plain text on macOS and Windows. Fast, native, and entirely offline." />
+  <title>PlainPad — A tiny plaintext notes app for macOS, Windows &amp; Linux</title>
+  <meta name="description" content="PlainPad is a simple, open-source notes app for plain text on macOS, Windows, and Linux. Fast, native, and entirely offline." />
   <link rel="icon" href="icon.png" />
-  <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS &amp; Windows" />
-  <meta property="og:description" content="A simple notes app for plain text on macOS &amp; Windows. Fast, native, and offline." />
+  <meta property="og:title" content="PlainPad — A tiny plaintext notes app for macOS, Windows &amp; Linux" />
+  <meta property="og:description" content="A simple notes app for plain text on macOS, Windows &amp; Linux. Fast, native, and offline." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="icon.png" />
   <style>
@@ -76,7 +76,7 @@
       background-attachment: fixed;
     }
     a { color: inherit; }
-    .wrap { position: relative; z-index: 0; max-width: 860px; margin: 0 auto; padding: 0 24px; }
+    .wrap { position: relative; z-index: 0; max-width: 920px; margin: 0 auto; padding: 0 24px; }
     /* Notepad margin line, kept just left of the content column. */
     .wrap::before {
       content: "";
@@ -236,7 +236,7 @@
     }
 
     .builds { margin-top: 68px; }
-    .build-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .build-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
     .build-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -367,7 +367,7 @@
         <img class="app-icon" src="icon.png" alt="PlainPad app icon" />
         <h1>PlainPad</h1>
         <p class="tagline">
-          A simple notes app for plain text on macOS and Windows.
+          A simple notes app for plain text on macOS, Windows, and Linux.
           Just write. Your notes save themselves and stay on your computer.
         </p>
         <div class="actions">
@@ -376,7 +376,7 @@
             View on GitHub
           </a>
         </div>
-        <p class="meta" id="meta">v0.3.0 · macOS 12+ (Universal) &amp; Windows 10+ (64-bit) · Free &amp; open source</p>
+        <p class="meta" id="meta">v0.4.0 · macOS 12+ · Windows 10+ · Linux (GTK 4) · Free &amp; open source</p>
 
         <div class="install">
           <p class="install-title">or install on macOS with Homebrew</p>
@@ -401,12 +401,12 @@ brew install --cask plainpad</code>
             </div>
             <p>Native SwiftUI <code>PlainPad.app</code> bundle for macOS 12 Monterey and newer (Apple Silicon &amp; Intel).</p>
             <div class="build-links">
-              <a class="btn btn-primary btn-sm" id="build-macos-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip" title="PlainPad-v0.3.0-macos-universal.zip">
+              <a class="btn btn-primary btn-sm" id="build-macos-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-macos-universal.zip" title="PlainPad-v0.4.0-macos-universal.zip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Download for macOS
               </a>
               <span class="build-size" id="build-macos-size">1.4 MB</span>
-              <a class="sha-link" id="build-macos-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip.sha256">SHA-256</a>
+              <a class="sha-link" id="build-macos-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-macos-universal.zip.sha256">SHA-256</a>
             </div>
           </article>
           <article class="build-card">
@@ -416,12 +416,27 @@ brew install --cask plainpad</code>
             </div>
             <p>Native Win32 <code>PlainPad.exe</code> standalone binary for Windows 10 and 11. Extract and run—no installer needed.</p>
             <div class="build-links">
-              <a class="btn btn-primary btn-sm" id="build-windows-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip" title="PlainPad-v0.3.0-windows-x86_64.zip">
+              <a class="btn btn-primary btn-sm" id="build-windows-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-windows-x86_64.zip" title="PlainPad-v0.4.0-windows-x86_64.zip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Download for Windows
               </a>
               <span class="build-size" id="build-windows-size">123 KB</span>
-              <a class="sha-link" id="build-windows-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip.sha256">SHA-256</a>
+              <a class="sha-link" id="build-windows-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-windows-x86_64.zip.sha256">SHA-256</a>
+            </div>
+          </article>
+          <article class="build-card">
+            <div class="build-head">
+              <h3>Linux</h3>
+              <span class="build-badge">64-bit · GTK 4</span>
+            </div>
+            <p>Native GTK 4 <code>PlainPad</code> binary for 64-bit Linux (Wayland &amp; X11). Extract and run—requires GTK 4.</p>
+            <div class="build-links">
+              <a class="btn btn-primary btn-sm" id="build-linux-tar" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-linux-x86_64.tar.gz" title="PlainPad-v0.4.0-linux-x86_64.tar.gz">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download for Linux
+              </a>
+              <span class="build-size" id="build-linux-size">~200 KB</span>
+              <a class="sha-link" id="build-linux-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.4.0/PlainPad-v0.4.0-linux-x86_64.tar.gz.sha256">SHA-256</a>
             </div>
           </article>
         </div>
@@ -437,33 +452,31 @@ brew install --cask plainpad</code>
           <p>Debounced atomic writes keep typing instant without blocking on disk I/O, flushing automatically on pause, tab switch, or quit.</p>
         </div>
         <div class="feature">
-          <h2>Native macOS &amp; Windows</h2>
-          <p>Real SwiftUI on macOS and native Win32 on Windows with up to 10 tabs, standard menus, open/save dialogs, and keyboard shortcuts. No Electron.</p>
+          <h2>Native on every desktop</h2>
+          <p>Real SwiftUI on macOS, Win32 on Windows, and GTK 4 on Linux—with up to 10 tabs, native menus, file dialogs, and shortcuts. No Electron.</p>
         </div>
         <div class="feature">
           <h2>Light &amp; dark</h2>
-          <p>Follow the system appearance or pin Light or Dark from View &gt; Theme on either platform. Your choice is remembered.</p>
+          <p>Follow the system appearance or pin Light or Dark from View &gt; Theme on macOS, Windows, or Linux. Your choice is remembered.</p>
         </div>
         <div class="feature">
           <h2>Private by design</h2>
-          <p>Nothing leaves your machine. Notes live in <code>~/Library/Application Support/PlainPad</code> on macOS and <code>%APPDATA%\PlainPad</code> on Windows.</p>
+          <p>Nothing leaves your machine. Notes live in <code>~/Library/Application Support/PlainPad</code> on macOS, <code>%APPDATA%\PlainPad</code> on Windows, and <code>$XDG_CONFIG_HOME/PlainPad</code> on Linux.</p>
         </div>
         <div class="feature">
           <h2>Shared Rust core</h2>
-          <p>One tested Rust document model and storage engine behind a single C ABI powers both native desktop shells.</p>
+          <p>One tested Rust document model and storage engine behind a single C ABI powers all three native desktop shells.</p>
         </div>
       </section>
 
       <section class="release-notes" id="release-notes">
         <h2 class="section-title">Release notes</h2>
         <article class="release">
-          <h3>v0.3.0 <span>· Windows &amp; Performance</span></h3>
+          <h3>v0.4.0 <span>· Linux (GTK 4)</span></h3>
           <ul>
-            <li><strong>Windows support</strong>: native 64-bit Win32 app (<code>PlainPad.exe</code>) with tabs, menus, shortcuts, open/save dialogs, themes, autosave, and unsaved-change quit prompts.</li>
-            <li><strong>Shared Rust core</strong>: tabs, selection, autosave, limits, and errors live once in <code>core/src/document.rs</code> behind a single C ABI used by both macOS and Windows.</li>
-            <li><strong>Faster, zero-jank typing</strong>: debounced atomic autosave removes blocking disk <code>fsync</code> from keystrokes, flushing automatically on pause, tab switch, app blur, and close/quit.</li>
-            <li><strong>Leaner FFI &amp; UI updates</strong>: zero-copy buffer slices keep document text out of chrome JSON, SwiftUI isolates editor state from chrome re-renders, Win32 updates tabs differentially, and Windows theme detection reads the registry directly.</li>
-            <li><strong>Bug fixes &amp; polish</strong>: closing earlier tabs preserves the active selection, closing clean background tabs doesn't steal focus, and <code>Ctrl+Shift+S</code> / <code>Ctrl+Shift+Tab</code> / <code>File &gt; Quit</code> protection work on Windows.</li>
+            <li><strong>Linux support</strong>: native 64-bit GTK 4 app (<code>shells/linux/</code>) for Wayland and X11 with tabs, native menus, shortcuts, open/save dialogs, light/dark/system themes, debounced autosave, and quit protection.</li>
+            <li><strong>One shared C ABI</strong>: the Linux shell calls the exact same <code>plainpad_core::ffi</code> interface, chrome JSON state, and zero-copy buffer slices as macOS and Windows.</li>
+            <li><strong>Multi-platform release pipeline</strong>: tagged releases now test and package macOS (universal), Windows (<code>x86_64</code>), and Linux (<code>x86_64</code>) builds together with SHA-256 checksums.</li>
           </ul>
         </article>
         <p class="release-links">
@@ -479,6 +492,9 @@ brew install --cask plainpad</code>
         <p>
           <strong>Windows:</strong> <code>PlainPad.exe</code> is unsigned, so if SmartScreen prompts on first launch,
           choose <strong>More info → Run anyway</strong>.
+        </p>
+        <p>
+          <strong>Linux:</strong> Extract with <code>tar -xzf PlainPad-v0.4.0-linux-x86_64.tar.gz</code> and run <code>./PlainPad</code> (requires GTK 4, e.g. <code>libgtk-4-1</code>).
         </p>
       </div>
     </main>
@@ -573,15 +589,18 @@ brew install --cask plainpad</code>
           var macSha = assets.filter(function (a) { return /-macos-.*\.zip\.sha256$/i.test(a.name); })[0];
           var winZip = assets.filter(function (a) { return /-windows-.*\.zip$/i.test(a.name); })[0];
           var winSha = assets.filter(function (a) { return /-windows-.*\.zip\.sha256$/i.test(a.name); })[0];
+          var linuxTar = assets.filter(function (a) { return /-linux-.*\.tar\.gz$/i.test(a.name); })[0];
+          var linuxSha = assets.filter(function (a) { return /-linux-.*\.tar\.gz\.sha256$/i.test(a.name); })[0];
 
           bindAsset(macZip, macSha, 'build-macos-zip', 'build-macos-size', 'build-macos-sha');
           bindAsset(winZip, winSha, 'build-windows-zip', 'build-windows-size', 'build-windows-sha');
+          bindAsset(linuxTar, linuxSha, 'build-linux-tar', 'build-linux-size', 'build-linux-sha');
 
           if (release.tag_name && meta) {
-            meta.textContent = release.tag_name + ' · macOS 12+ (Universal) & Windows 10+ (64-bit) · Free & open source';
+            meta.textContent = release.tag_name + ' · macOS 12+ · Windows 10+ · Linux (GTK 4) · Free & open source';
           }
         })
-        .catch(function () { /* keep static v0.3.0 release links */ });
+        .catch(function () { /* keep static v0.4.0 release links */ });
     })();
   </script>
 </body>
