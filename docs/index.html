@@ -148,9 +148,10 @@
       background: var(--tape);
     }
     .install-cmd code {
-      overflow-x: auto; white-space: nowrap;
+      overflow-x: auto;
+      white-space: pre;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px; color: #2b2a26;
+      font-size: 12.5px; color: #2b2a26;
     }
     :root[data-theme="dark"] .install-cmd code { color: var(--ink); }
     .copy-btn {
@@ -248,7 +249,8 @@
         <div class="install">
           <p class="install-title">or install with Homebrew</p>
           <div class="install-cmd">
-            <code id="brew-cmd">brew install --cask benjaminmishra/plainpad/plainpad</code>
+            <code id="brew-cmd">brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
+brew install --cask plainpad</code>
             <button class="copy-btn" id="copy-brew" type="button" aria-label="Copy Homebrew command">
               <svg class="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>

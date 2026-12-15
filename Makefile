@@ -1,42 +1,60 @@
 APP_NAME := PlainPad
 VERSION := $(shell tr -d '[:space:]' < VERSION)
 ARCH := $(shell uname -m)
+UNIVERSAL ?= 0
+ifeq ($(UNIVERSAL),1)
+ARCH_LABEL := universal
+SWIFT_ARCH_FLAGS := --arch arm64 --arch x86_64
+else
+ARCH_LABEL := $(ARCH)
+SWIFT_ARCH_FLAGS :=
+endif
 CORE_DIR := core
 APP_DIR := app
 DIST_DIR := dist
 APP_BUNDLE := $(DIST_DIR)/$(APP_NAME).app
-ZIP_NAME := $(APP_NAME)-v$(VERSION)-macos-$(ARCH).zip
+APP_BINARY := $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+ZIP_NAME := $(APP_NAME)-v$(VERSION)-macos-$(ARCH_LABEL).zip
 ZIP_PATH := $(DIST_DIR)/$(ZIP_NAME)
-SWIFT_BIN := $(APP_DIR)/.build/release/$(APP_NAME)
 
 XCODE_DEVELOPER_DIR := /Applications/Xcode.app/Contents/Developer
 ifneq ($(wildcard $(XCODE_DEVELOPER_DIR)),)
 export DEVELOPER_DIR ?= $(XCODE_DEVELOPER_DIR)
 endif
 
-.PHONY: all core app bundle run open-app test test-core test-app package paths doctor clean
+.PHONY: all core app bundle run open-app test test-core test-app package cask-checksum paths doctor clean
 
 all: bundle
 
 core:
 	@echo "Building the Rust core..."
+ifeq ($(UNIVERSAL),1)
+	cd $(CORE_DIR) && cargo build --release --target aarch64-apple-darwin
+	cd $(CORE_DIR) && cargo build --release --target x86_64-apple-darwin
+	mkdir -p $(CORE_DIR)/target/release
+	lipo -create \
+		$(CORE_DIR)/target/aarch64-apple-darwin/release/libplainpad_core.a \
+		$(CORE_DIR)/target/x86_64-apple-darwin/release/libplainpad_core.a \
+		-output $(CORE_DIR)/target/release/libplainpad_core.a
+else
 	cd $(CORE_DIR) && cargo build --release
+endif
 
 app: core
 	@echo "Building the SwiftUI app..."
-	cd $(APP_DIR) && swift build -c release
+	cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS)
 
 bundle: app
 	@echo "Assembling $(APP_BUNDLE)..."
 	rm -rf "$(APP_BUNDLE)"
 	mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
-	cp "$(SWIFT_BIN)" "$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
+	cp "$$(cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS) --show-bin-path)/$(APP_NAME)" "$(APP_BINARY)"
 	sed "s/__VERSION__/$(VERSION)/g" $(APP_DIR)/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
 	cp assets/$(APP_NAME).icns "$(APP_BUNDLE)/Contents/Resources/$(APP_NAME).icns"
 	codesign --force --deep --sign - "$(APP_BUNDLE)"
 
 run: bundle
-	"$(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)"
+	"$(APP_BINARY)"
 
 open-app: bundle
 	open "$(APP_BUNDLE)"
@@ -56,11 +74,14 @@ package: bundle
 	cd $(DIST_DIR) && shasum -a 256 "$(ZIP_NAME)" > "$(ZIP_NAME).sha256"
 	@printf "\n%s\n" "$(CURDIR)/$(ZIP_PATH)"
 
+cask-checksum:
+	@shasum -a 256 "$(ZIP_PATH)" | cut -d' ' -f1
+
 paths:
 	@echo "root_dir=$(CURDIR)"
 	@echo "app_bundle=$(CURDIR)/$(APP_BUNDLE)"
 	@echo "zip_path=$(CURDIR)/$(ZIP_PATH)"
-	@echo "release_base=$(APP_NAME)-v$(VERSION)-macos-$(ARCH)"
+	@echo "release_base=$(APP_NAME)-v$(VERSION)-macos-$(ARCH_LABEL)"
 
 doctor:
 	@printf "swift:   %s\n" "$$(swift --version 2>/dev/null | head -1 || echo missing)"

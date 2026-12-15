@@ -93,14 +93,17 @@ the ZIP to the GitHub release for that version.
 
 ## Homebrew
 
-Once the tap repository exists:
+The cask is hosted in this repository (`Casks/plainpad.rb`), so tap it directly:
 
 ```bash
-brew install --cask benjaminmishra/plainpad/plainpad
+brew tap benjaminmishra/plainpad https://github.com/benjaminmishra/plainpad.git
+brew install --cask plainpad
 ```
 
-The cask lives in `homebrew/Casks/plainpad.rb`; update its `version` and
-`sha256` for each release.
+Update the cask's `version` and `sha256` for each release (`make cask-checksum`
+prints the checksum of the local ZIP). A dedicated `homebrew-plainpad`
+repository can replace this later; `brew install --cask
+benjaminmishra/plainpad/plainpad` will then work without the explicit tap URL.
 
 ## Website
 

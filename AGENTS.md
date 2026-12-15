@@ -24,6 +24,8 @@ Do not guess build commands when the Makefile already exposes them.
 - `make test-core`
 - `make test-app`
 - `make package`
+- `make package UNIVERSAL=1`
+- `make cask-checksum`
 - `make paths`
 - `make doctor`
 - `make clean`
@@ -40,6 +42,8 @@ Do not guess build commands when the Makefile already exposes them.
 
 - App bundle: `dist/PlainPad.app`
 - ZIP package: `dist/PlainPad-v<VERSION>-macos-<ARCH>.zip`
+- Homebrew cask: `Casks/plainpad.rb`
+- Release workflow: `.github/workflows/release.yml` (runs on `v*` tags)
 - Default note file: `~/Library/Application Support/PlainPad/default-note.txt`
 
 ## Architecture Rules
