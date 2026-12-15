@@ -53,16 +53,17 @@ make open-app
 
 ## Project Layout
 
-- `app/`: macOS SwiftUI shell and Swift package
-  - `Sources/PlainPadApp/`: app entry point, views, menus, AppKit delegate
-  - `Sources/PlainPadKit/`: FFI wrapper, theme
-  - `Sources/CPlainPadCore/`: C module exposing the Rust ABI to Swift
-  - `Tests/PlainPadTests/`: Swift unit tests
 - `core/`: Rust core shared by every shell
   - `src/document.rs`: tabs, selection, autosave, errors
   - `src/note.rs`: note paths and file I/O
-  - `src/ffi.rs`: C ABI for the Swift shell (feature `ffi`, on by default)
-- `windows/`: Win32 shell in Rust, using the core directly
+  - `src/ffi.rs`: C ABI used by the shells (feature `ffi`, on by default)
+- `shells/`: one directory per platform UI
+  - `macos/`: SwiftUI shell and Swift package
+    - `Sources/PlainPadApp/`: app entry point, views, menus, AppKit delegate
+    - `Sources/PlainPadKit/`: FFI wrapper, theme
+    - `Sources/CPlainPadCore/`: C module exposing the Rust ABI to Swift
+    - `Tests/PlainPadTests/`: Swift unit tests
+  - `windows/`: Win32 shell in Rust
 - `assets/PlainPad.icns`: app icon
 - `docs/`: one-page website (deployed to Cloudflare)
 - `Casks/plainpad.rb`: Homebrew cask (tap hosted in this repo)
@@ -78,9 +79,9 @@ Every behavior lives once, in the Rust core:
   and how they are read and written (atomic writes, strict UTF-8).
 - `core/src/document.rs` owns tabs, selection, autosave, the 10-tab limit and
   error reporting.
-- Shells are thin and use one interface. Both the macOS shell (`app/`) and
-  the Windows shell (`windows/`) call the C ABI in `core/src/ffi.rs`
-  (declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`) and decode
+- Shells are thin and use one interface. Both the macOS shell (`shells/macos/`) and
+  the Windows shell (`shells/windows/`) call the C ABI in `core/src/ffi.rs`
+  (declared in `shells/macos/Sources/CPlainPadCore/include/plainpad_core.h`) and decode
   the same JSON state snapshot. The Swift wrapper and the Win32 shell differ
   only in how they render that state.
 
@@ -92,7 +93,7 @@ make test
 
 Rust tests cover storage and the document model (`cargo test` in `core/`).
 Swift tests cover theme behavior and decoding of the core state snapshot
-(`swift test` in `app/`). The Win32 shell is compile-checked with
+(`swift test` in `shells/macos/`). The Win32 shell is compile-checked with
 `make windows`.
 
 ## Packaging and Release

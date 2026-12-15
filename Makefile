@@ -10,7 +10,7 @@ ARCH_LABEL := $(ARCH)
 SWIFT_ARCH_FLAGS :=
 endif
 CORE_DIR := core
-APP_DIR := app
+APP_DIR := shells/macos
 MIN_MACOS := $(shell sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' $(APP_DIR)/Package.swift)
 ifeq ($(MIN_MACOS),)
 $(error Could not read the macOS deployment target from $(APP_DIR)/Package.swift)
@@ -75,7 +75,7 @@ test-app: core
 # Compiles the Win32 shell for Windows; linking an .exe needs a Windows host
 # or toolchain, so this checks the code only.
 windows:
-	cd windows && PATH="$$HOME/.cargo/bin:$$PATH" cargo check --target x86_64-pc-windows-msvc
+	cd shells/windows && PATH="$$HOME/.cargo/bin:$$PATH" cargo check --target x86_64-pc-windows-msvc
 
 package: bundle
 	@echo "Packaging $(ZIP_NAME)..."
@@ -102,4 +102,4 @@ doctor:
 	@printf "version: %s\n" "$(VERSION)"
 
 clean:
-	rm -rf "$(DIST_DIR)" "$(APP_DIR)/.build" "$(CORE_DIR)/target"
+	rm -rf "$(DIST_DIR)" "20 20 701 12 61 79 80 81 98 398 702 33 100 204 250 395 399 400APP_DIR)/.build" "$(CORE_DIR)/target"

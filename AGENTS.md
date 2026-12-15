@@ -3,8 +3,8 @@
 ## Purpose
 
 This repository builds and packages `PlainPad`, a minimal plaintext note app:
-a shared Rust core in `core/`, a SwiftUI shell in `app/` (macOS) and a Win32
-shell in `windows/` (Windows).
+a shared Rust core in `core/`, a SwiftUI shell in `shells/macos/` (macOS) and a Win32
+shell in `shells/windows/` (Windows).
 
 ## Preferred Interface
 
@@ -55,10 +55,10 @@ Do not guess build commands when the Makefile already exposes them.
 - `core/src/note.rs` is the only place that knows note paths and file I/O.
 - `core/src/document.rs` owns tabs, selection, autosave, limits and errors.
   Shells must not reimplement that logic.
-- The C ABI is declared in `app/Sources/CPlainPadCore/include/plainpad_core.h`;
+- The C ABI is declared in `shells/macos/Sources/CPlainPadCore/include/plainpad_core.h`;
   `core/src/ffi.rs` implements it. Change both together.
 - Both shells use that same C ABI (`ffi` feature, on by default) and decode the
   same JSON state; do not add a second access path to the core.
 - Add tests for behavior changes: `core/src/note.rs` and
-  `core/src/document.rs` for core behavior, `app/Tests/PlainPadTests/` for the
+  `core/src/document.rs` for core behavior, `shells/macos/Tests/PlainPadTests/` for the
   Swift shell.

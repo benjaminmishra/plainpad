@@ -1,7 +1,7 @@
 //! C ABI surface consumed by the SwiftUI shell.
 //!
 //! The matching declarations live in
-//! `app/Sources/CPlainPadCore/include/plainpad_core.h`; keep the two in sync
+//! `shells/macos/Sources/CPlainPadCore/include/plainpad_core.h`; keep the two in sync
 //! (the header is the contract the Swift side compiles against).
 
 use crate::document::{Workspace, MAX_TABS};

@@ -1,7 +1,7 @@
 // swift-tools-version: 5.7
 import PackageDescription
 
-let coreReleaseDir = "\(Context.packageDirectory)/../core/target/release"
+let coreReleaseDir = "\(Context.packageDirectory)/../../core/target/release"
 
 let package = Package(
     name: "PlainPad",

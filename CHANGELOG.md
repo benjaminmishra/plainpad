@@ -4,7 +4,8 @@
 
 ### What's New
 - **Shared Rust core**: tabs, selection, autosave, limits and errors moved from Swift into `core/src/document.rs`, with the full test suite ported to Rust. The macOS app is now a thin SwiftUI shell over the core.
-- **Windows shell**: a native Win32 app in `windows/` (Rust + `windows-sys`) using the same core: tabs, editor, menus, open/save dialogs, autosave, themes and quit prompts. Compile-checked with `make windows`.
+- **Windows shell**: a native Win32 app in `shells/windows/` (Rust + `windows-sys`) using the same core: tabs, editor, menus, open/save dialogs, autosave, themes and quit prompts. Compile-checked with `make windows`.
+- **One shell interface**: both shells call the same C ABI and decode the same JSON state; dirty-marker labels are formatted by the core.
 - **Platform config dirs**: notes live under the platform's config directory (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` elsewhere).
 
 ## v0.2.0 - Tabs
