@@ -69,9 +69,49 @@ final class WorkspaceTests: XCTestCase {
     func testOpeningTheSameFileSelectsTheExistingTab() {
         let storage = FakeNoteStorage(files: [defaultURL: "", otherURL: "hello"], defaultURL: defaultURL)
         let workspace = makeWorkspace(storage: storage)
-        _ = workspace.open(otherURL)
-        _ = workspace.open(otherURL)
-        XCTAssertEqual(workspace.tabs.count, 2)
+        let first = workspace.open(otherURL)
+        _ = workspace.newTab()
+        let again = workspace.open(otherURL)
+        XCTAssertEqual(workspace.tabs.count, 3)
+        XCTAssertEqual(again?.id, first?.id)
+        XCTAssertEqual(workspace.selectedTab?.id, first?.id)
+    }
+
+    func testAutosaveWritesSelectedTabText() {
+        let storage = FakeNoteStorage(files: [defaultURL: "old"], defaultURL: defaultURL)
+        let workspace = makeWorkspace(storage: storage)
+        workspace.selectedTab?.text = "typed"
+        workspace.autosaveSelectedTab()
+        XCTAssertEqual(storage.files[defaultURL], "typed")
+    }
+
+    func testAutosaveOfUntitledTabDoesNothing() {
+        let storage = FakeNoteStorage(defaultURL: defaultURL)
+        let workspace = makeWorkspace(storage: storage)
+        let tab = workspace.newTab()!
+        tab.text = "draft"
+        workspace.autosaveSelectedTab()
+        XCTAssertTrue(storage.savedTo.isEmpty)
+    }
+
+    func testSaveAsUpdatesTheTabFile() {
+        let storage = FakeNoteStorage(files: [defaultURL: ""], defaultURL: defaultURL)
+        let workspace = makeWorkspace(storage: storage)
+        let tab = workspace.selectedTab!
+        tab.text = "content"
+        let target = URL(fileURLWithPath: "/tmp/plainpad/saved-as.txt")
+        workspace.save(tab, to: target)
+        XCTAssertEqual(storage.files[target], "content")
+        XCTAssertEqual(tab.url, target)
+    }
+
+    func testSaveFailureSurfacesError() {
+        let storage = FakeNoteStorage(files: [defaultURL: ""], defaultURL: defaultURL)
+        let workspace = makeWorkspace(storage: storage)
+        storage.failOnSave = true
+        workspace.selectedTab?.text = "unsaved"
+        workspace.autosaveSelectedTab()
+        XCTAssertNotNil(workspace.errorMessage)
     }
 
     func testOpeningBeyondTheLimitFails() {

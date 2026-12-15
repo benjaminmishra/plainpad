@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
 
+        // Ignore macOS-injected arguments such as -psn_0_12345.
         if let argument = CommandLine.arguments.dropFirst().first, !argument.hasPrefix("-") {
             openFile(URL(fileURLWithPath: argument))
         }

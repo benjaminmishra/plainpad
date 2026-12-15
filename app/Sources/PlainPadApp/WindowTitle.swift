@@ -7,12 +7,11 @@ struct WindowTitle: NSViewRepresentable {
     let title: String
 
     func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { view.window?.title = title }
-        return view
+        NSView()
     }
 
     func updateNSView(_ view: NSView, context: Context) {
+        // Not attached to a window yet on the first update; retry next runloop turn.
         DispatchQueue.main.async { view.window?.title = title }
     }
 }

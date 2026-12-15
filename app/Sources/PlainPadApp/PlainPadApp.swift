@@ -10,7 +10,6 @@ struct PlainPadApp: App {
         WindowGroup("PlainPad") {
             ContentView(workspace: workspace)
                 .onAppear {
-                    workspace.applyThemeToApplication()
                     appDelegate.onOpenFile = { url in
                         workspace.open(url)
                     }

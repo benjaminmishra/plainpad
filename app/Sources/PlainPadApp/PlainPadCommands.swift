@@ -73,15 +73,15 @@ struct PlainPadCommands: Commands {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [.plainText, .text]
+        panel.allowedContentTypes = [.text]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         workspace.open(url)
     }
 
     private func save() {
         guard let tab = workspace.selectedTab else { return }
-        if let url = tab.url {
-            tab.save(to: url)
+        if tab.url != nil {
+            workspace.save(tab)
         } else {
             saveWithPanel()
         }
@@ -90,9 +90,9 @@ struct PlainPadCommands: Commands {
     private func saveWithPanel() {
         guard let tab = workspace.selectedTab else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = tab.url?.lastPathComponent ?? "Untitled.txt"
+        panel.nameFieldStringValue = tab.url?.lastPathComponent ?? "\(tab.displayName).txt"
         panel.allowedContentTypes = [.plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        tab.save(to: url)
+        workspace.save(tab, to: url)
     }
 }

@@ -36,35 +36,52 @@ mod tests {
 
     static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
 
-    fn temp_file() -> PathBuf {
-        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        env::temp_dir()
-            .join(format!("plainpad-note-store-{}-{}", std::process::id(), id))
-            .join("nested")
-            .join("note.txt")
+    /// A unique note path whose whole directory is removed on drop.
+    struct TempNote(PathBuf);
+
+    impl TempNote {
+        fn new() -> Self {
+            let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+            Self(
+                env::temp_dir()
+                    .join(format!("plainpad-note-store-{}-{}", std::process::id(), id))
+                    .join("nested")
+                    .join("note.txt"),
+            )
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempNote {
+        fn drop(&mut self) {
+            if let Some(root) = self.0.parent().and_then(Path::parent) {
+                fs::remove_dir_all(root).ok();
+            }
+        }
     }
 
     #[test]
     fn save_creates_parent_directories_and_load_round_trips() {
-        let path = temp_file();
-        save(&path, b"hello note").expect("save");
-        assert_eq!(load(&path).expect("load"), b"hello note");
-        fs::remove_dir_all(path.parent().unwrap().parent().unwrap()).ok();
+        let note = TempNote::new();
+        save(note.path(), b"hello note").expect("save");
+        assert_eq!(load(note.path()).expect("load"), b"hello note");
     }
 
     #[test]
     fn save_truncates_existing_content() {
-        let path = temp_file();
-        save(&path, b"longer content").expect("first save");
-        save(&path, b"short").expect("second save");
-        assert_eq!(load(&path).expect("load"), b"short");
-        fs::remove_dir_all(path.parent().unwrap().parent().unwrap()).ok();
+        let note = TempNote::new();
+        save(note.path(), b"longer content").expect("first save");
+        save(note.path(), b"short").expect("second save");
+        assert_eq!(load(note.path()).expect("load"), b"short");
     }
 
     #[test]
     fn load_missing_file_is_an_error() {
-        let path = temp_file();
-        assert!(load(&path).is_err());
+        let note = TempNote::new();
+        assert!(load(note.path()).is_err());
     }
 
     #[test]

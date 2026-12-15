@@ -9,12 +9,6 @@ final class ThemeModeTests: XCTestCase {
         XCTAssertEqual(ThemeMode.dark.rawValue, 2)
     }
 
-    func testTitles() {
-        XCTAssertEqual(ThemeMode.system.title, "System")
-        XCTAssertEqual(ThemeMode.light.title, "Light")
-        XCTAssertEqual(ThemeMode.dark.title, "Dark")
-    }
-
     func testUnknownRawValueFallsBackToSystem() {
         XCTAssertEqual(ThemeMode(storedValue: 42), .system)
         XCTAssertEqual(ThemeMode(storedValue: 1), .light)

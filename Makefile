@@ -22,7 +22,7 @@ ifneq ($(wildcard $(XCODE_DEVELOPER_DIR)),)
 export DEVELOPER_DIR ?= $(XCODE_DEVELOPER_DIR)
 endif
 
-.PHONY: all core app bundle run open-app test test-core test-app package cask-checksum paths doctor clean
+.PHONY: all core app bundle run open-app test test-core test-app package paths doctor clean
 
 all: bundle
 
@@ -49,7 +49,7 @@ bundle: app
 	rm -rf "$(APP_BUNDLE)"
 	mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
 	cp "$$(cd $(APP_DIR) && swift build -c release $(SWIFT_ARCH_FLAGS) --show-bin-path)/$(APP_NAME)" "$(APP_BINARY)"
-	sed "s/__VERSION__/$(VERSION)/g" $(APP_DIR)/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
+	sed -e "s/__VERSION__/$(VERSION)/g" -e "s/__APP_NAME__/$(APP_NAME)/g" $(APP_DIR)/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
 	cp assets/$(APP_NAME).icns "$(APP_BUNDLE)/Contents/Resources/$(APP_NAME).icns"
 	codesign --force --deep --sign - "$(APP_BUNDLE)"
 

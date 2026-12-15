@@ -1,10 +1,9 @@
-import AppKit
 import Combine
 import Foundation
 
-/// Owns the set of open tabs, which one is selected, and the app-wide theme.
-/// At most `maxTabs` buffers are open at a time, and there is always at least
-/// one tab.
+/// Owns the set of open tabs, which one is selected, the app-wide theme and
+/// all note persistence. At most `maxTabs` buffers are open at a time, and
+/// there is always at least one tab.
 @MainActor
 public final class Workspace: ObservableObject {
     public static let maxTabs = 10
@@ -16,7 +15,6 @@ public final class Workspace: ObservableObject {
     @Published public var theme: ThemeMode {
         didSet {
             defaults.set(theme.rawValue, forKey: Self.themePreferenceKey)
-            applyThemeToApplication()
         }
     }
 
@@ -44,7 +42,7 @@ public final class Workspace: ObservableObject {
             errorMessage = Self.limitMessage
             return nil
         }
-        let tab = NoteTab(storage: storage)
+        let tab = NoteTab()
         append(tab)
         return tab
     }
@@ -61,8 +59,7 @@ public final class Workspace: ObservableObject {
             return nil
         }
         do {
-            let text = try storage.load(url)
-            let tab = NoteTab(text: text, url: url, storage: storage)
+            let tab = NoteTab(text: try storage.load(url), url: url)
             append(tab)
             return tab
         } catch {
@@ -103,13 +100,26 @@ public final class Workspace: ObservableObject {
         selectedTabID = tabs[(current - 1 + tabs.count) % tabs.count].id
     }
 
-    public func autosaveSelectedTab() {
-        selectedTab?.autosave()
+    /// Saves a tab to its current file. Untitled tabs are left alone until
+    /// they are saved somewhere.
+    public func save(_ tab: NoteTab) {
+        guard let url = tab.url else { return }
+        save(tab, to: url)
     }
 
-    public func applyThemeToApplication() {
-        guard let app = NSApp else { return }
-        app.appearance = theme.appearance
+    public func save(_ tab: NoteTab, to url: URL) {
+        do {
+            try storage.save(tab.text, to: url)
+            tab.url = url
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func autosaveSelectedTab() {
+        guard let tab = selectedTab else { return }
+        save(tab)
     }
 
     private static var limitMessage: String {
@@ -133,13 +143,13 @@ public final class Workspace: ObservableObject {
             try? storage.resetDefaultNote()
             text = ""
         }
-        let tab = NoteTab(text: text, url: url, storage: storage)
+        let tab = NoteTab(text: text, url: url)
         tabs = [tab]
         selectedTabID = tab.id
     }
 
     private func openFreshBuffer() {
-        let tab = NoteTab(storage: storage)
+        let tab = NoteTab()
         tabs = [tab]
         selectedTabID = tab.id
     }

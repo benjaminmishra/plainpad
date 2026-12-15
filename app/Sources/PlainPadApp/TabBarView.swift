@@ -49,7 +49,6 @@ private struct TabItemView: View {
             Text(tab.displayName)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
-                .onTapGesture(perform: select)
 
             Button(action: close) {
                 Image(systemName: "xmark")
