@@ -167,7 +167,43 @@
     .copy-btn.copied .copy { display: none; }
     .copy-btn.copied .check { display: block; color: var(--accent); }
 
-    .features { margin-top: 84px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .section-title {
+      font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
+      font-size: 26px; margin: 0 0 14px; letter-spacing: .01em;
+    }
+
+    .builds { margin-top: 72px; }
+    .build-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .build-card {
+      background: var(--card);
+      border: 1px dashed var(--muted);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: 2px 2px 0 var(--shadow);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .build-card:nth-child(odd) { transform: rotate(-.4deg); }
+    .build-card:nth-child(even) { transform: rotate(.4deg); }
+    .build-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .build-card h3 { margin: 0; font-size: 17px; }
+    .build-badge {
+      font-size: 11.5px; font-weight: 600; color: var(--accent);
+      background: var(--tape); padding: 2px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .build-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .build-links {
+      margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      font-size: 13.5px;
+    }
+    .build-links a {
+      text-decoration: none; border-bottom: 1px dashed var(--muted); font-weight: 600;
+    }
+    .build-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+    .build-links .sha-link { font-weight: 400; color: var(--muted); }
+    .build-size { color: var(--muted); font-size: 12.5px; }
+
+    .features { margin-top: 72px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .feature {
       background: var(--card);
       border: 1px dashed var(--muted);
@@ -191,11 +227,7 @@
     .note p { margin: 6px 0; }
     .note code { font-size: 12px; background: var(--tape); padding: 2px 6px; border-radius: 4px; color: var(--ink); }
 
-    .release-notes { margin-top: 84px; }
-    .release-notes > h2 {
-      font-family: "Bradley Hand", "Noteworthy", "Segoe Print", cursive;
-      font-size: 26px; margin: 0 0 14px; letter-spacing: .01em;
-    }
+    .release-notes { margin-top: 72px; }
     .release {
       background: var(--card); border: 1px dashed var(--muted);
       border-radius: var(--radius); padding: 20px 24px;
@@ -229,7 +261,8 @@
       .wrap { padding-left: 46px; }
       .spiral { margin-left: -46px; }
       body { background-image: linear-gradient(to right, transparent 0 37px, var(--margin-line) 37px 38px, transparent 38px), repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); }
-      .features { grid-template-columns: 1fr; margin-top: 60px; }
+      .build-grid, .features { grid-template-columns: 1fr; }
+      .builds, .features { margin-top: 56px; }
       .nav .hide-sm { display: none; }
       main { padding-top: 24px; }
     }
@@ -244,6 +277,7 @@
         PlainPad
       </a>
       <nav class="nav" aria-label="Main">
+        <a class="hide-sm" href="#downloads">Builds</a>
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#release-notes">Release notes</a>
         <a href="https://github.com/benjaminmishra/plainpad" target="_blank" rel="noopener">GitHub</a>
@@ -264,11 +298,11 @@
           outside, a shared Rust core on the inside, and nothing in the cloud.
         </p>
         <div class="actions">
-          <a class="btn btn-primary" id="download-macos" href="https://github.com/benjaminmishra/plainpad/releases/latest">
+          <a class="btn btn-primary" id="download-macos" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download for macOS
           </a>
-          <a class="btn btn-secondary" id="download-windows" href="https://github.com/benjaminmishra/plainpad/releases/latest">
+          <a class="btn btn-secondary" id="download-windows" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Download for Windows
           </a>
@@ -277,7 +311,7 @@
             View on GitHub
           </a>
         </div>
-        <p class="meta" id="meta">macOS 12+ &amp; Windows 10+ · Free &amp; open source</p>
+        <p class="meta" id="meta">v0.3.0 · macOS 12+ (Universal) &amp; Windows 10+ (64-bit) · Free &amp; open source</p>
 
         <div class="install">
           <p class="install-title">or install on macOS with Homebrew</p>
@@ -289,6 +323,36 @@ brew install --cask plainpad</code>
               <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
             </button>
           </div>
+        </div>
+      </section>
+
+      <section class="builds" id="downloads">
+        <h2 class="section-title">Builds</h2>
+        <div class="build-grid">
+          <article class="build-card">
+            <div class="build-head">
+              <h3>macOS</h3>
+              <span class="build-badge">Universal · arm64 + x86_64</span>
+            </div>
+            <p>Native SwiftUI <code>PlainPad.app</code> bundle for macOS 12 Monterey and newer (Apple Silicon &amp; Intel).</p>
+            <div class="build-links">
+              <a id="build-macos-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip">PlainPad-v0.3.0-macos-universal.zip</a>
+              <span class="build-size" id="build-macos-size">1.4 MB</span>
+              <a class="sha-link" id="build-macos-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-macos-universal.zip.sha256">SHA-256</a>
+            </div>
+          </article>
+          <article class="build-card">
+            <div class="build-head">
+              <h3>Windows</h3>
+              <span class="build-badge">64-bit · x86_64</span>
+            </div>
+            <p>Native Win32 <code>PlainPad.exe</code> standalone binary for Windows 10 and 11. Extract and run—no installer needed.</p>
+            <div class="build-links">
+              <a id="build-windows-zip" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip">PlainPad-v0.3.0-windows-x86_64.zip</a>
+              <span class="build-size" id="build-windows-size">123 KB</span>
+              <a class="sha-link" id="build-windows-sha" href="https://github.com/benjaminmishra/plainpad/releases/download/v0.3.0/PlainPad-v0.3.0-windows-x86_64.zip.sha256">SHA-256</a>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -320,14 +384,15 @@ brew install --cask plainpad</code>
       </section>
 
       <section class="release-notes" id="release-notes">
-        <h2>Release notes</h2>
+        <h2 class="section-title">Release notes</h2>
         <article class="release">
           <h3>v0.3.0 <span>· Windows &amp; Performance</span></h3>
           <ul>
-            <li><strong>Windows support</strong>: native 64-bit Win32 app (<code>PlainPad.exe</code>) with tabs, menus, shortcuts, themes, autosave, and quit protection.</li>
-            <li><strong>Shared Rust core</strong>: tabs, selection, autosave, and error handling live once in Rust behind a single C ABI used by both macOS and Windows.</li>
-            <li><strong>Faster typing</strong>: debounced atomic autosave, zero-copy buffer slices, isolated SwiftUI editor updates, and differential Win32 tab updates.</li>
-            <li><strong>Polish &amp; fixes</strong>: closing background tabs preserves active selection, native Windows registry dark-mode lookup, and full <code>Ctrl+Shift+S</code> / <code>Ctrl+Shift+Tab</code> shortcuts.</li>
+            <li><strong>Windows support</strong>: native 64-bit Win32 app (<code>PlainPad.exe</code>) with tabs, menus, shortcuts, open/save dialogs, themes, autosave, and unsaved-change quit prompts.</li>
+            <li><strong>Shared Rust core</strong>: tabs, selection, autosave, limits, and errors live once in <code>core/src/document.rs</code> behind a single C ABI used by both macOS and Windows.</li>
+            <li><strong>Faster, zero-jank typing</strong>: debounced atomic autosave removes blocking disk <code>fsync</code> from keystrokes, flushing automatically on pause, tab switch, app blur, and close/quit.</li>
+            <li><strong>Leaner FFI &amp; UI updates</strong>: zero-copy buffer slices keep document text out of chrome JSON, SwiftUI isolates editor state from chrome re-renders, Win32 updates tabs differentially, and Windows theme detection reads the registry directly.</li>
+            <li><strong>Bug fixes &amp; polish</strong>: closing earlier tabs preserves the active selection, closing clean background tabs doesn't steal focus, and <code>Ctrl+Shift+S</code> / <code>Ctrl+Shift+Tab</code> / <code>File &gt; Quit</code> protection work on Windows.</li>
           </ul>
         </article>
         <article class="release">
@@ -430,25 +495,47 @@ brew install --cask plainpad</code>
       });
     })();
 
-    // Point platform download buttons at the newest release assets.
+    // Sync hero buttons and build cards with the latest GitHub Release assets.
     (function () {
-      var macBtn = document.getElementById('download-macos');
-      var winBtn = document.getElementById('download-windows');
+      function formatBytes(bytes) {
+        if (!bytes) return '';
+        if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+        return Math.round(bytes / 1024) + ' KB';
+      }
+
+      function bindAsset(zip, sha, heroBtnId, zipLinkId, sizeId, shaLinkId) {
+        if (!zip) return;
+        var heroBtn = document.getElementById(heroBtnId);
+        var zipLink = document.getElementById(zipLinkId);
+        var sizeEl = document.getElementById(sizeId);
+        var shaLink = document.getElementById(shaLinkId);
+        if (heroBtn) heroBtn.href = zip.browser_download_url;
+        if (zipLink) {
+          zipLink.href = zip.browser_download_url;
+          zipLink.textContent = zip.name;
+        }
+        if (sizeEl && zip.size) sizeEl.textContent = formatBytes(zip.size);
+        if (shaLink && sha) shaLink.href = sha.browser_download_url;
+      }
+
       var meta = document.getElementById('meta');
       fetch('https://api.github.com/repos/benjaminmishra/plainpad/releases/latest')
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (release) {
           var assets = release.assets || [];
-          var macAsset = assets.filter(function (a) { return /-macos-.*\.zip$/i.test(a.name); })[0]
-            || assets.filter(function (a) { return /\.zip$/i.test(a.name) && !/-windows-/i.test(a.name); })[0];
-          var winAsset = assets.filter(function (a) { return /-windows-.*\.zip$/i.test(a.name); })[0];
-          if (macBtn && macAsset) macBtn.href = macAsset.browser_download_url;
-          if (winBtn && winAsset) winBtn.href = winAsset.browser_download_url;
-          if (release.tag_name) {
-            meta.textContent = release.tag_name + ' · macOS 12+ & Windows 10+ · Free & open source';
+          var macZip = assets.filter(function (a) { return /-macos-.*\.zip$/i.test(a.name); })[0];
+          var macSha = assets.filter(function (a) { return /-macos-.*\.zip\.sha256$/i.test(a.name); })[0];
+          var winZip = assets.filter(function (a) { return /-windows-.*\.zip$/i.test(a.name); })[0];
+          var winSha = assets.filter(function (a) { return /-windows-.*\.zip\.sha256$/i.test(a.name); })[0];
+
+          bindAsset(macZip, macSha, 'download-macos', 'build-macos-zip', 'build-macos-size', 'build-macos-sha');
+          bindAsset(winZip, winSha, 'download-windows', 'build-windows-zip', 'build-windows-size', 'build-windows-sha');
+
+          if (release.tag_name && meta) {
+            meta.textContent = release.tag_name + ' · macOS 12+ (Universal) & Windows 10+ (64-bit) · Free & open source';
           }
         })
-        .catch(function () { /* keep the releases page link */ });
+        .catch(function () { /* keep static v0.3.0 release links */ });
     })();
   </script>
 </body>
