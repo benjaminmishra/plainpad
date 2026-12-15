@@ -1,8 +1,7 @@
 cask "plainpad" do
   version "0.1.0"
-  # Replace with the SHA-256 of the published release asset after each release
-  # (shasum -a 256 on the downloaded ZIP).
-  sha256 :no_check
+  # SHA-256 of PlainPad-v#{version}-macos-universal.zip from the release.
+  sha256 "65980f84a17945021b59718765b33dcc0457bbff0c28651fbc9ac8d849179e86"
 
   url "https://github.com/benjaminmishra/plainpad/releases/download/v#{version}/PlainPad-v#{version}-macos-universal.zip"
   name "PlainPad"
